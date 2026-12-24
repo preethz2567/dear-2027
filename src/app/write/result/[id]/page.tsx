@@ -1,0 +1,103 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getSupabaseServerClient } from "@/lib/supabase";
+
+interface ResultPageProps {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ aiError?: string }>;
+}
+
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function ResultContent({ params, searchParams }: ResultPageProps) {
+  const { id } = await params;
+  const { aiError } = await searchParams;
+
+  if (!UUID_REGEX.test(id)) {
+    notFound();
+  }
+
+  const supabase = getSupabaseServerClient();
+
+  const { data: writer, error: writerError } = await supabase
+    .from("writers")
+    .select("id, name, frequency")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (writerError || !writer) {
+    notFound();
+  }
+
+  const { data: letters, error: lettersError } = await supabase
+    .from("letters")
+    .select("id, send_date, subject, body")
+    .eq("writer_id", writer.id)
+    .order("send_date", { ascending: true });
+
+  if (lettersError || !letters) {
+    notFound();
+  }
+
+  const previewLetter = letters.find((letter) => letter.subject && letter.body);
+
+  return (
+    <>
+      <h1>Your Letter Preview</h1>
+      <p>
+        Saved for {writer.name} ({writer.frequency} schedule, {letters.length}{" "}
+        letters scheduled through 2027).
+      </p>
+
+      <section aria-labelledby="preview-heading">
+        <h2 id="preview-heading">First Letter Preview</h2>
+        {previewLetter ? (
+          <article>
+            <p>
+              <strong>Scheduled date:</strong> {previewLetter.send_date}
+            </p>
+            <p>
+              <strong>Subject:</strong> {previewLetter.subject}
+            </p>
+            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
+              {previewLetter.body}
+            </pre>
+          </article>
+        ) : (
+          <p role="status">
+            {aiError
+              ? "Your note and schedule were saved, but the AI preview could not be generated right now. Your letters will still be generated at send time."
+              : "No preview letter is available yet. Your letters will be generated at send time."}
+          </p>
+        )}
+      </section>
+
+      <section aria-labelledby="schedule-heading">
+        <h2 id="schedule-heading">Scheduled Dates</h2>
+        <ul>
+          {letters.map((letter) => (
+            <li key={letter.id}>{letter.send_date}</li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function WriteResultPage(props: ResultPageProps) {
+  return (
+    <main>
+      <p>
+        <Link href="/">Home</Link> | <Link href="/write">Write another</Link>
+      </p>
+      <Suspense fallback={<p>Loading your preview...</p>}>
+        <ResultContent
+          params={props.params}
+          searchParams={props.searchParams}
+        />
+      </Suspense>
+    </main>
+  );
+}
