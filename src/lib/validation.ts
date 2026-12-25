@@ -1,12 +1,10 @@
 export const MAX_NAME_LENGTH = 50;
 export const MAX_NOTE_LENGTH = 1000;
-export const MAX_EMAIL_LENGTH = 254;
 
 export type Frequency = "monthly" | "random";
 
 export interface ValidatedWriteInput {
   name: string;
-  email: string;
   note: string;
   frequency: Frequency;
 }
@@ -14,8 +12,6 @@ export interface ValidatedWriteInput {
 export type ValidationResult =
   | { ok: true; data: ValidatedWriteInput }
   | { ok: false; error: string };
-
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateWriteInput(payload: unknown): ValidationResult {
   if (!payload || typeof payload !== "object") {
@@ -33,12 +29,6 @@ export function validateWriteInput(payload: unknown): ValidationResult {
       ok: false,
       error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.`,
     };
-  }
-
-  const rawEmail =
-    typeof record.email === "string" ? record.email.trim().toLowerCase() : "";
-  if (!rawEmail || rawEmail.length > MAX_EMAIL_LENGTH || !EMAIL_REGEX.test(rawEmail)) {
-    return { ok: false, error: "Please enter a valid email address." };
   }
 
   const rawNote = typeof record.note === "string" ? record.note.trim() : "";
@@ -64,7 +54,6 @@ export function validateWriteInput(payload: unknown): ValidationResult {
     ok: true,
     data: {
       name: rawName,
-      email: rawEmail,
       note: rawNote,
       frequency: rawFrequency,
     },

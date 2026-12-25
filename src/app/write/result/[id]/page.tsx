@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
+import { connection } from "next/server";
+import { SignOutButton } from "@/components/SignOutButton";
 import { getSupabaseServerClient } from "@/lib/supabase";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface ResultPageProps {
   params: Promise<{ id: string }>;
@@ -12,8 +15,18 @@ const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 async function ResultContent({ params, searchParams }: ResultPageProps) {
+  await connection();
   const { id } = await params;
   const { aiError } = await searchParams;
+
+  const supabaseAuth = await createSupabaseServerClient();
+  const {
+    data: { user },
+  } = await supabaseAuth.auth.getUser();
+
+  if (!user) {
+    redirect("/");
+  }
 
   if (!UUID_REGEX.test(id)) {
     notFound();
@@ -25,6 +38,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
     .from("writers")
     .select("id, name, frequency")
     .eq("id", id)
+    .eq("user_id", user.id)
     .maybeSingle();
 
   if (writerError || !writer) {
@@ -90,8 +104,9 @@ export default function WriteResultPage(props: ResultPageProps) {
   return (
     <main>
       <p>
-        <Link href="/">Home</Link> | <Link href="/write">Write another</Link>
+        <Link href="/">Home</Link>
       </p>
+      <SignOutButton />
       <Suspense fallback={<p>Loading your preview...</p>}>
         <ResultContent
           params={props.params}

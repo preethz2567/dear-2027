@@ -2,11 +2,25 @@ import { NextResponse } from "next/server";
 import { generatePreviewLetter } from "@/lib/gemini";
 import { scheduleDatesThrough2027 } from "@/lib/schedule";
 import { getSupabaseServerClient } from "@/lib/supabase";
+import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateWriteInput } from "@/lib/validation";
 
 export const maxDuration = 60;
 
 export async function POST(request: Request) {
+  const supabaseAuth = await createSupabaseServerClient();
+  const {
+    data: { user },
+    error: authError,
+  } = await supabaseAuth.auth.getUser();
+
+  if (authError || !user || !user.email) {
+    return NextResponse.json(
+      { error: "Authentication required." },
+      { status: 401 }
+    );
+  }
+
   let body: unknown;
   try {
     body = await request.json();
@@ -22,48 +36,93 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { name, email, note, frequency } = validation.data;
+  const { name, note, frequency } = validation.data;
+  const email = user.email.trim().toLowerCase();
 
   try {
     const supabase = getSupabaseServerClient();
 
-    // Check if email already exists; if so, do not create a second record
-    // and do not reveal anything about the existing record.
-    const { data: existingWriter, error: lookupError } = await supabase
+    // One writer per auth user; if they already have a note, send them to it.
+    const { data: existingByUser, error: userLookupError } = await supabase
       .from("writers")
       .select("id")
-      .eq("email", email)
+      .eq("user_id", user.id)
       .maybeSingle();
 
-    if (lookupError) {
-      console.error("Supabase lookup error:", lookupError);
+    if (userLookupError) {
+      console.error("Supabase user lookup error:", userLookupError);
       return NextResponse.json(
         { error: "Unable to process your request right now." },
         { status: 500 }
       );
     }
 
-    if (existingWriter) {
-      return NextResponse.json({ status: "submitted" }, { status: 200 });
+    if (existingByUser) {
+      return NextResponse.json(
+        { status: "existing", writerId: existingByUser.id },
+        { status: 200 }
+      );
+    }
+
+    // Also guard against a pre-auth row with the same email.
+    const { data: existingByEmail, error: emailLookupError } = await supabase
+      .from("writers")
+      .select("id, user_id")
+      .eq("email", email)
+      .maybeSingle();
+
+    if (emailLookupError) {
+      console.error("Supabase email lookup error:", emailLookupError);
+      return NextResponse.json(
+        { error: "Unable to process your request right now." },
+        { status: 500 }
+      );
+    }
+
+    if (existingByEmail) {
+      if (!existingByEmail.user_id) {
+        await supabase
+          .from("writers")
+          .update({ user_id: user.id, confirmed: true })
+          .eq("id", existingByEmail.id);
+        return NextResponse.json(
+          { status: "existing", writerId: existingByEmail.id },
+          { status: 200 }
+        );
+      }
+      return NextResponse.json(
+        { error: "An account with this email already exists." },
+        { status: 409 }
+      );
     }
 
     const { data: writer, error: insertWriterError } = await supabase
       .from("writers")
       .insert({
+        user_id: user.id,
         name,
         email,
         note,
         frequency,
         avatar: {},
-        confirmed: false,
+        confirmed: true,
       })
       .select("id")
       .single();
 
     if (insertWriterError) {
-      // Handle race condition on unique email constraint without revealing it
       if (insertWriterError.code === "23505") {
-        return NextResponse.json({ status: "submitted" }, { status: 200 });
+        const { data: racedWriter } = await supabase
+          .from("writers")
+          .select("id")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (racedWriter) {
+          return NextResponse.json(
+            { status: "existing", writerId: racedWriter.id },
+            { status: 200 }
+          );
+        }
       }
       console.error("Supabase writer insert error:", insertWriterError);
       return NextResponse.json(

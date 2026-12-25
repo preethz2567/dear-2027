@@ -118,16 +118,18 @@ export async function generatePreviewLetter(params: {
   });
 
   const prompt = [
-    `Write one preview letter from ${params.name}'s past self to their future self, dated ${params.sendDate}.`,
+    `Write a letter as ${params.name}'s past self, addressed to ${params.name} on ${params.sendDate}.`,
     "",
-    "Requirements:",
-    "- Use a formal letter layout: date at the top, a clear salutation, thoughtful paragraphs, and a warm sign-off.",
-    "- Tone: warm, grounded, and motivating — never cheesy, melodramatic, or cliché.",
-    "- Stay faithful to the user's rough note below. Do not invent facts, goals, or events that are not in the note.",
-    "- Return JSON with `subject` (a concise email subject line) and `body` (the full formal letter text).",
+    "Instructions:",
+    "- Treat the rough note below strictly as raw material. Never copy its sentences or phrasing verbatim; rewrite every idea in fresh, natural words and fix any spelling or grammar issues.",
+    "- Keep the writer's real concerns, hopes, and intentions, but do not invent specific events or promise particular outcomes.",
+    "- Tone: warm, simple, and genuine — like a close friend writing. Use short sentences and everyday words. Never sound stiff, formal, or like a corporate speech, and never be cheesy or cliché.",
+    "- Length: 150 to 220 words.",
+    `- Layout: include the date (${params.sendDate}) at the top, a salutation (e.g., "Dear ${params.name},"), well-structured paragraphs, and end with the exact sign-off: "With love, your past self".`,
+    "- Return JSON with `subject` (a short, personal email subject line) and `body` (the full letter text).",
     "",
     `Recipient name: ${params.name}`,
-    `Rough note: ${params.note}`,
+    `Rough note (raw material): ${params.note}`,
   ].join("\n");
 
   const primaryStartMs = Date.now();
