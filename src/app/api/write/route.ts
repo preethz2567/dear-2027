@@ -36,7 +36,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: validation.error }, { status: 400 });
   }
 
-  const { name, note, frequency } = validation.data;
+  const { name, note, frequency, avatar } = validation.data;
   const email = user.email.trim().toLowerCase();
 
   try {
@@ -104,7 +104,7 @@ export async function POST(request: Request) {
         email,
         note,
         frequency,
-        avatar: {},
+        avatar: { file: avatar },
         confirmed: true,
       })
       .select("id")

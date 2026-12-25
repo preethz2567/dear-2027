@@ -1,3 +1,5 @@
+import { isValidAvatarFile, type AvatarFile } from "./avatars";
+
 export const MAX_NAME_LENGTH = 50;
 export const MAX_NOTE_LENGTH = 1000;
 
@@ -7,6 +9,7 @@ export interface ValidatedWriteInput {
   name: string;
   note: string;
   frequency: Frequency;
+  avatar: AvatarFile;
 }
 
 export type ValidationResult =
@@ -19,6 +22,10 @@ export function validateWriteInput(payload: unknown): ValidationResult {
   }
 
   const record = payload as Record<string, unknown>;
+
+  if (!isValidAvatarFile(record.avatar)) {
+    return { ok: false, error: "Please choose a valid avatar." };
+  }
 
   const rawName = typeof record.name === "string" ? record.name.trim() : "";
   if (!rawName) {
@@ -56,6 +63,7 @@ export function validateWriteInput(payload: unknown): ValidationResult {
       name: rawName,
       note: rawNote,
       frequency: rawFrequency,
+      avatar: record.avatar,
     },
   };
 }

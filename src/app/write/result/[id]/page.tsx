@@ -1,8 +1,11 @@
 import { Suspense } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { ResetNoteButton } from "@/components/ResetNoteButton";
 import { SignOutButton } from "@/components/SignOutButton";
+import { getAvatarSrc, parseStoredAvatar } from "@/lib/avatars";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -36,7 +39,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
   const { data: writer, error: writerError } = await supabase
     .from("writers")
-    .select("id, name, frequency")
+    .select("id, name, frequency, avatar")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -56,10 +59,20 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
   }
 
   const previewLetter = letters.find((letter) => letter.subject && letter.body);
+  const avatarFile = parseStoredAvatar(writer.avatar);
 
   return (
     <>
       <h1>Your Letter Preview</h1>
+      {avatarFile && (
+        <Image
+          src={getAvatarSrc(avatarFile)}
+          alt="Your chosen avatar"
+          width={80}
+          height={80}
+          className="h-20 w-20 rounded-full object-cover"
+        />
+      )}
       <p>
         Saved for {writer.name} ({writer.frequency} schedule, {letters.length}{" "}
         letters scheduled through 2027).
@@ -107,6 +120,7 @@ export default function WriteResultPage(props: ResultPageProps) {
         <Link href="/">Home</Link>
       </p>
       <SignOutButton />
+      {process.env.NODE_ENV === "development" && <ResetNoteButton />}
       <Suspense fallback={<p>Loading your preview...</p>}>
         <ResultContent
           params={props.params}
