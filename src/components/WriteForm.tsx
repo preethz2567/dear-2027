@@ -15,6 +15,9 @@ type Step = "avatar" | "note";
 const MAX_NAME_LENGTH = 50;
 const MAX_NOTE_LENGTH = 1000;
 
+const LINED_PAPER_BG =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='32'%3E%3Cline x1='0' y1='31' x2='1' y2='31' stroke='%231E1B18' stroke-opacity='0.18' stroke-width='1'/%3E%3C/svg%3E\")";
+
 export function WriteForm() {
   const router = useRouter();
   const [step, setStep] = useState<Step>("avatar");
@@ -57,6 +60,7 @@ export function WriteForm() {
 
       if (!response.ok) {
         setError(data.error ?? "Unable to submit your note.");
+        setSubmitting(false);
         return;
       }
 
@@ -67,21 +71,54 @@ export function WriteForm() {
       }
 
       setError("Unable to submit your note.");
+      setSubmitting(false);
     } catch {
       setError("Network error. Please try again.");
-    } finally {
       setSubmitting(false);
     }
   }
 
+  if (submitting) {
+    return (
+      <section
+        aria-live="polite"
+        className="flex w-full max-w-md flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-8 py-12 text-center shadow-[6px_6px_0_#1E1B18]"
+      >
+        <Image
+          src="/stickers/envelope.png"
+          alt=""
+          width={200}
+          height={148}
+          priority
+          className="animate-envelope-bob h-36 w-auto sm:h-40"
+        />
+        <p className="mt-5 font-display text-3xl text-[#1E1B18]">
+          Writing your letter...
+        </p>
+      </section>
+    );
+  }
+
   if (step === "avatar") {
     return (
-      <section aria-labelledby="avatar-heading">
-        <h2 id="avatar-heading">Pick your avatar</h2>
+      <section
+        aria-labelledby="avatar-heading"
+        className="flex w-full max-w-2xl flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-5 py-8 text-center shadow-[6px_6px_0_#1E1B18] sm:px-8 sm:py-10"
+      >
+        <h1
+          id="avatar-heading"
+          className="font-display text-4xl text-[#1E1B18] sm:text-5xl"
+        >
+          Pick your avatar
+        </h1>
+        <p className="mt-1.5 font-sans text-sm font-semibold text-[#1E1B18] sm:text-base">
+          Choose a stamp for the top corner of your letters.
+        </p>
+
         <div
           role="group"
           aria-label="Avatar choices"
-          className="my-4 grid grid-cols-3 gap-4 sm:grid-cols-4 md:grid-cols-5"
+          className="my-7 grid grid-cols-3 gap-4 sm:grid-cols-4 sm:gap-5 md:grid-cols-5"
         >
           {AVATAR_FILES.map((file, index) => {
             const isSelected = selectedAvatar === file;
@@ -95,19 +132,28 @@ export function WriteForm() {
                   setSelectedAvatar(file);
                   setError(null);
                 }}
-                className={`inline-flex h-20 w-20 items-center justify-center rounded-full p-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current ${
+                className={`relative inline-flex h-24 w-24 cursor-pointer items-center justify-center rounded-full p-0.5 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E1B18] motion-reduce:transition-none sm:h-28 sm:w-28 ${
                   isSelected
-                    ? "ring-4 ring-current"
-                    : "ring-1 ring-neutral-300"
+                    ? "-rotate-3 border-[3px] border-[#1E1B18] bg-[#FFFDF8] shadow-[4px_4px_0_#1E1B18]"
+                    : "border-2 border-[#1E1B18]/25 hover:scale-105"
                 }`}
               >
                 <Image
                   src={getAvatarSrc(file)}
                   alt=""
-                  width={80}
-                  height={80}
+                  width={112}
+                  height={112}
                   className="h-full w-full rounded-full object-cover"
                 />
+                {isSelected && (
+                  <Image
+                    src="/stickers/star.png"
+                    alt=""
+                    width={36}
+                    height={35}
+                    className="pointer-events-none absolute -right-2 -top-2 h-8 w-auto rotate-12"
+                  />
+                )}
               </button>
             );
           })}
@@ -122,40 +168,63 @@ export function WriteForm() {
               setError(null);
             }
           }}
+          className="cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-8 py-3 font-sans text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
         >
           Next
         </button>
 
-        {error && <p role="alert">{error}</p>}
+        {error && (
+          <p role="alert" className="mt-3 text-sm font-bold text-[#E4483A]">
+            {error}
+          </p>
+        )}
       </section>
     );
   }
 
   return (
-    <>
-      {selectedAvatar && (
-        <div className="my-4 flex items-center gap-4">
-          <Image
-            src={getAvatarSrc(selectedAvatar)}
-            alt="Selected avatar"
-            width={64}
-            height={64}
-            className="h-16 w-16 rounded-full object-cover"
-          />
-          <button type="button" onClick={() => setStep("avatar")}>
-            Change avatar
+    <section
+      aria-labelledby="note-heading"
+      className="relative w-full max-w-2xl border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 pb-9 pt-8 shadow-[6px_6px_0_#1E1B18] sm:px-10 sm:pb-10 sm:pt-10"
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1
+            id="note-heading"
+            className="font-display text-3xl text-[#1E1B18] sm:text-4xl"
+          >
+            Write your note
+          </h1>
+          <button
+            type="button"
+            onClick={() => setStep("avatar")}
+            className="mt-2 cursor-pointer rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3 py-1 text-xs font-bold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18] hover:bg-[#F7A8B0]"
+          >
+            Back
           </button>
         </div>
-      )}
 
-      <p>
-        Note: Your note is processed by Google&apos;s AI to write your letters,
-        so please do not include sensitive personal details.
-      </p>
+        {selectedAvatar && (
+          <div className="rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFDF8] p-1 shadow-[2px_2px_0_#1E1B18]">
+            <Image
+              src={getAvatarSrc(selectedAvatar)}
+              alt="Selected avatar stamp"
+              width={64}
+              height={64}
+              className="h-14 w-14 object-cover sm:h-16 sm:w-16"
+            />
+          </div>
+        )}
+      </div>
 
-      <form onSubmit={handleSubmit}>
+      <form onSubmit={handleSubmit} className="space-y-6">
         <div>
-          <label htmlFor="name">Name (max {MAX_NAME_LENGTH} characters)</label>
+          <label
+            htmlFor="name"
+            className="mb-1.5 block font-sans text-sm font-extrabold text-[#1E1B18]"
+          >
+            Your name
+          </label>
           <input
             id="name"
             name="name"
@@ -163,44 +232,112 @@ export function WriteForm() {
             maxLength={MAX_NAME_LENGTH}
             value={name}
             onChange={(e) => setName(e.target.value)}
+            placeholder="How should future you be addressed?"
             required
+            className="w-full rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3.5 py-2.5 font-sans text-base text-[#1E1B18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E1B18]"
           />
         </div>
 
         <div>
-          <label htmlFor="note">
-            Note ({note.length}/{MAX_NOTE_LENGTH} characters)
-          </label>
+          <div className="mb-1.5 flex items-baseline justify-between gap-2">
+            <label
+              htmlFor="note"
+              className="font-sans text-sm font-extrabold text-[#1E1B18]"
+            >
+              Your rough note
+            </label>
+            <span className="font-sans text-xs font-bold text-[#1E1B18]/75">
+              {note.length}/{MAX_NOTE_LENGTH}
+            </span>
+          </div>
           <textarea
             id="note"
             name="note"
-            rows={5}
+            rows={7}
             maxLength={MAX_NOTE_LENGTH}
             value={note}
             onChange={(e) => setNote(e.target.value)}
+            placeholder="What is on your mind right now? What do you hope to remember in 2027?"
             required
+            style={{ backgroundImage: LINED_PAPER_BG }}
+            className="w-full resize-y rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3.5 py-1.5 font-sans text-base leading-8 text-[#1E1B18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E1B18]"
           />
         </div>
 
-        <div>
-          <label htmlFor="frequency">Frequency</label>
-          <select
-            id="frequency"
-            name="frequency"
-            value={frequency}
-            onChange={(e) => setFrequency(e.target.value as Frequency)}
+        <fieldset>
+          <legend className="mb-2 font-sans text-sm font-extrabold text-[#1E1B18]">
+            How often should letters arrive?
+          </legend>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label
+              className={`flex cursor-pointer flex-col border-2 border-dashed px-4 py-3 transition-transform focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#1E1B18] motion-reduce:transition-none ${
+                frequency === "monthly"
+                  ? "-rotate-1 border-[#E4483A] bg-[#F7A8B0]/25 shadow-[3px_3px_0_#1E1B18]"
+                  : "border-[#1E1B18]/40 bg-[#FFFDF8] hover:border-[#1E1B18]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="frequency"
+                value="monthly"
+                checked={frequency === "monthly"}
+                onChange={() => setFrequency("monthly")}
+                className="sr-only"
+              />
+              <span className="font-display text-2xl text-[#1E1B18]">
+                Monthly
+              </span>
+              <span className="font-sans text-xs font-semibold text-[#1E1B18]/80">
+                One letter every month through 2027
+              </span>
+            </label>
+
+            <label
+              className={`flex cursor-pointer flex-col border-2 border-dashed px-4 py-3 transition-transform focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[#1E1B18] motion-reduce:transition-none ${
+                frequency === "random"
+                  ? "rotate-1 border-[#E4483A] bg-[#F7A8B0]/25 shadow-[3px_3px_0_#1E1B18]"
+                  : "border-[#1E1B18]/40 bg-[#FFFDF8] hover:border-[#1E1B18]"
+              }`}
+            >
+              <input
+                type="radio"
+                name="frequency"
+                value="random"
+                checked={frequency === "random"}
+                onChange={() => setFrequency("random")}
+                className="sr-only"
+              />
+              <span className="font-display text-2xl text-[#1E1B18]">
+                Surprise me
+              </span>
+              <span className="font-sans text-xs font-semibold text-[#1E1B18]/80">
+                12 random dates across 2027
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <p className="font-sans text-xs font-semibold leading-relaxed text-[#1E1B18]/80">
+          Your note is processed by Google&apos;s AI to write your letters, so
+          please do not include sensitive personal details.
+        </p>
+
+        {error && (
+          <p role="alert" className="text-sm font-bold text-[#E4483A]">
+            {error}
+          </p>
+        )}
+
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={submitting}
+            className="w-full cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-7 py-3.5 font-sans text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none sm:w-auto"
           >
-            <option value="monthly">Monthly</option>
-            <option value="random">Random</option>
-          </select>
+            Seal my letter
+          </button>
         </div>
-
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Saving and generating preview..." : "Save note"}
-        </button>
       </form>
-
-      {error && <p role="alert">{error}</p>}
-    </>
+    </section>
   );
 }

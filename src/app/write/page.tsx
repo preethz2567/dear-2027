@@ -29,22 +29,32 @@ async function WriteContent() {
     redirect(`/write/result/${existingWriter.id}`);
   }
 
-  return (
-    <>
-      <p>
-        <Link href="/">Back home</Link>
-      </p>
-      <SignOutButton />
-      <WriteForm />
-    </>
-  );
+  return <WriteForm />;
 }
 
 export default function WritePage() {
   return (
-    <main>
-      <h1>Write a Note to Your Future Self</h1>
-      <Suspense fallback={<p>Loading...</p>}>
+    <main className="bg-floral-beige flex min-h-screen w-full flex-col items-center px-4 py-6 text-[#1E1B18] sm:px-6 sm:py-10">
+      <nav
+        aria-label="Page actions"
+        className="mb-6 flex w-full max-w-2xl items-center justify-between gap-2"
+      >
+        <Link
+          href="/"
+          className="rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18] hover:bg-[#FFC93C]"
+        >
+          Home
+        </Link>
+        <SignOutButton />
+      </nav>
+
+      <Suspense
+        fallback={
+          <p className="font-sans text-sm font-bold text-[#1E1B18]">
+            Loading...
+          </p>
+        }
+      >
         <WriteContent />
       </Suspense>
     </main>

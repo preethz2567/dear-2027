@@ -1,26 +1,56 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-nunito), sans-serif;
+  --font-display: var(--font-gochi-hand), cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@keyframes sticker-wiggle {
+  0% {
+    transform: rotate(0deg) scale(1);
+  }
+  25% {
+    transform: rotate(-6deg) scale(1.04);
+  }
+  50% {
+    transform: rotate(5deg) scale(1.04);
+  }
+  75% {
+    transform: rotate(-3deg) scale(1.02);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.animate-sticker-wiggle {
+  animation: sticker-wiggle 420ms ease-in-out;
+}
+
+@keyframes envelope-bob {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+.animate-envelope-bob {
+  animation: envelope-bob 1.6s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-sticker-wiggle,
+  .animate-envelope-bob {
+    animation: none;
+  }
+}
+
+.bg-floral-beige {
+  background-color: #f1e4cc;
+  background-image: url("/patterns/floral-tile.svg");
+  background-repeat: repeat;
+  background-size: 240px 240px;
 }

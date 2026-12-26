@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240" fill="none">
+  <!-- Subtle hand-drawn five-petal flowers, sage leaves, and dots on transparent ground -->
+
+  <!-- Flower 1: Dusty pink (top-left area) -->
+  <g transform="translate(46 44) rotate(-8)" opacity="0.62">
+    <path d="M0 -13 C4 -14, 7 -8, 3 -3 C-2 -3, -5 -9, 0 -13 Z" fill="#DDA7AD" />
+    <path d="M12 -4 C15 -1, 12 5, 5 3 C3 -1, 7 -6, 12 -4 Z" fill="#DDA7AD" />
+    <path d="M8 11 C6 15, 0 13, 1 6 C5 3, 10 6, 8 11 Z" fill="#DDA7AD" />
+    <path d="M-8 10 C-12 12, -13 5, -6 3 C-3 6, -5 10, -8 10 Z" fill="#DDA7AD" />
+    <path d="M-12 -5 C-11 -10, -5 -9, -3 -3 C-6 0, -11 -1, -12 -5 Z" fill="#DDA7AD" />
+    <circle cx="0" cy="0" r="3.2" fill="#EBD082" />
+  </g>
+
+  <!-- Sage leaf sprig 1 (upper-right area) -->
+  <g transform="translate(174 52) rotate(18)" opacity="0.58">
+    <path d="M-10 8 C-3 2, 4 -3, 12 -10" stroke="#96AD91" stroke-width="1.8" stroke-linecap="round" />
+    <path d="M-3 3 C-9 0, -11 -6, -4 -8 C1 -6, 1 -1, -3 3 Z" fill="#9FB49A" />
+    <path d="M4 -3 C10 -5, 13 0, 8 4 C3 4, 2 0, 4 -3 Z" fill="#9FB49A" />
+  </g>
+
+  <!-- Flower 2: Soft butter yellow (center-right) -->
+  <g transform="translate(188 156) rotate(14)" opacity="0.65">
+    <path d="M0 -11 C4 -12, 6 -7, 2 -2 C-2 -2, -4 -8, 0 -11 Z" fill="#EED484" />
+    <path d="M10 -3 C13 0, 10 5, 4 2 C2 -1, 6 -5, 10 -3 Z" fill="#EED484" />
+    <path d="M7 9 C5 13, 0 11, 1 5 C4 3, 9 5, 7 9 Z" fill="#EED484" />
+    <path d="M-7 9 C-10 11, -11 4, -5 2 C-2 5, -4 8, -7 9 Z" fill="#EED484" />
+    <path d="M-10 -4 C-9 -9, -4 -8, -2 -2 C-5 0, -9 -1, -10 -4 Z" fill="#EED484" />
+    <circle cx="0" cy="0" r="2.8" fill="#DDA7AD" />
+  </g>
+
+  <!-- Flower 3: Dusty pink small (lower-left) -->
+  <g transform="translate(74 178) rotate(22)" opacity="0.58">
+    <path d="M0 -10 C3 -11, 5 -6, 2 -2 C-2 -2, -4 -7, 0 -10 Z" fill="#D89CA3" />
+    <path d="M9 -3 C12 0, 9 4, 4 2 C2 -1, 5 -4, 9 -3 Z" fill="#D89CA3" />
+    <path d="M6 8 C4 11, 0 10, 1 4 C4 2, 8 4, 6 8 Z" fill="#D89CA3" />
+    <path d="M-6 8 C-9 9, -10 4, -4 2 C-2 4, -3 7, -6 8 Z" fill="#D89CA3" />
+    <path d="M-9 -3 C-8 -8, -3 -7, -2 -2 C-4 0, -8 -1, -9 -3 Z" fill="#D89CA3" />
+    <circle cx="0" cy="0" r="2.5" fill="#EED484" />
+  </g>
+
+  <!-- Sage leaf sprig 2 (center-left) -->
+  <g transform="translate(114 110) rotate(-24)" opacity="0.55">
+    <path d="M-8 6 C-2 1, 3 -2, 10 -8" stroke="#96AD91" stroke-width="1.6" stroke-linecap="round" />
+    <path d="M-2 2 C-7 0, -9 -5, -3 -7 C1 -5, 1 -1, -2 2 Z" fill="#9FB49A" />
+    <path d="M3 -2 C8 -4, 11 0, 7 3 C2 3, 1 0, 3 -2 Z" fill="#9FB49A" />
+  </g>
+
+  <!-- Scattered wobbly dots -->
+  <circle cx="116" cy="34" r="2.3" fill="#DDA7AD" opacity="0.55" />
+  <circle cx="28" cy="116" r="2.1" fill="#9FB49A" opacity="0.58" />
+  <circle cx="144" cy="204" r="2.4" fill="#EED484" opacity="0.65" />
+  <circle cx="216" cy="96" r="2.0" fill="#DDA7AD" opacity="0.52" />
+  <circle cx="32" cy="216" r="1.9" fill="#9FB49A" opacity="0.52" />
+  <circle cx="152" cy="114" r="1.8" fill="#EED484" opacity="0.58" />
+</svg>

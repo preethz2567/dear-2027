@@ -31,11 +31,20 @@ export function ContinueWithGoogleButton() {
   }
 
   return (
-    <div>
-      <button type="button" onClick={handleSignIn} disabled={loading}>
+    <div className="flex flex-col items-center gap-3">
+      <button
+        type="button"
+        onClick={handleSignIn}
+        disabled={loading}
+        className="cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-7 py-3.5 text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+      >
         {loading ? "Redirecting to Google..." : "Continue with Google"}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="text-sm font-bold text-[#E4483A]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

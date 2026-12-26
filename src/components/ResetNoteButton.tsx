@@ -32,11 +32,20 @@ export function ResetNoteButton() {
   }
 
   return (
-    <div>
-      <button type="button" onClick={handleReset} disabled={loading}>
+    <div className="inline-flex flex-col items-start">
+      <button
+        type="button"
+        onClick={handleReset}
+        disabled={loading}
+        className="cursor-pointer rounded-lg border-2 border-[#E4483A] bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#E4483A] shadow-[2px_2px_0_#E4483A] hover:bg-[#F7A8B0]/30 disabled:cursor-not-allowed disabled:opacity-60"
+      >
         {loading ? "Resetting..." : "Reset my note"}
       </button>
-      {error && <p role="alert">{error}</p>}
+      {error && (
+        <p role="alert" className="mt-1 text-xs font-bold text-[#E4483A]">
+          {error}
+        </p>
+      )}
     </div>
   );
 }

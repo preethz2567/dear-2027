@@ -1,11 +1,11 @@
 import { Suspense } from "react";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { EnvelopeReveal } from "@/components/EnvelopeReveal";
 import { ResetNoteButton } from "@/components/ResetNoteButton";
 import { SignOutButton } from "@/components/SignOutButton";
-import { getAvatarSrc, parseStoredAvatar } from "@/lib/avatars";
+import { parseStoredAvatar } from "@/lib/avatars";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -16,6 +16,15 @@ interface ResultPageProps {
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function formatShortStampDate(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00Z`);
+  return date.toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "short",
+    timeZone: "UTC",
+  });
+}
 
 async function ResultContent({ params, searchParams }: ResultPageProps) {
   await connection();
@@ -62,66 +71,81 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
   const avatarFile = parseStoredAvatar(writer.avatar);
 
   return (
-    <>
-      <h1>Your Letter Preview</h1>
-      {avatarFile && (
-        <Image
-          src={getAvatarSrc(avatarFile)}
-          alt="Your chosen avatar"
-          width={80}
-          height={80}
-          className="h-20 w-20 rounded-full object-cover"
-        />
-      )}
-      <p>
-        Saved for {writer.name} ({writer.frequency} schedule, {letters.length}{" "}
-        letters scheduled through 2027).
-      </p>
+    <div className="flex w-full max-w-2xl flex-col items-center gap-8">
+      <header className="border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 py-4 text-center shadow-[4px_4px_0_#1E1B18]">
+        <h1 className="font-display text-4xl text-[#1E1B18] sm:text-5xl">
+          Your 2027 letters are scheduled
+        </h1>
+        <p className="mt-1.5 font-sans text-base font-semibold text-[#1E1B18]">
+          Hang tight, {writer.name} — {letters.length} letters are stamped and
+          waiting for their turn.
+        </p>
+      </header>
 
-      <section aria-labelledby="preview-heading">
-        <h2 id="preview-heading">First Letter Preview</h2>
-        {previewLetter ? (
-          <article>
-            <p>
-              <strong>Scheduled date:</strong> {previewLetter.send_date}
-            </p>
-            <p>
-              <strong>Subject:</strong> {previewLetter.subject}
-            </p>
-            <pre style={{ whiteSpace: "pre-wrap", fontFamily: "inherit" }}>
-              {previewLetter.body}
-            </pre>
-          </article>
-        ) : (
-          <p role="status">
-            {aiError
-              ? "Your note and schedule were saved, but the AI preview could not be generated right now. Your letters will still be generated at send time."
-              : "No preview letter is available yet. Your letters will be generated at send time."}
-          </p>
-        )}
-      </section>
+      <EnvelopeReveal
+        writerId={writer.id}
+        subject={previewLetter?.subject ?? null}
+        body={previewLetter?.body ?? null}
+        sendDateLabel={
+          previewLetter ? formatShortStampDate(previewLetter.send_date) : null
+        }
+        aiError={Boolean(aiError)}
+        avatarFile={avatarFile}
+      />
 
-      <section aria-labelledby="schedule-heading">
-        <h2 id="schedule-heading">Scheduled Dates</h2>
-        <ul>
+      <section aria-labelledby="schedule-heading" className="w-full">
+        <h2
+          id="schedule-heading"
+          className="mb-3 inline-block border-2 border-[#1E1B18] bg-[#FFFDF8] px-4 py-1 font-display text-2xl text-[#1E1B18] shadow-[3px_3px_0_#1E1B18]"
+        >
+          Delivery stamps
+        </h2>
+        <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-6">
           {letters.map((letter) => (
-            <li key={letter.id}>{letter.send_date}</li>
+            <div
+              key={letter.id}
+              className="flex flex-col items-center justify-center border-2 border-dashed border-[#E4483A] bg-[#FFFDF8] px-2 py-2.5 text-center shadow-[2px_2px_0_#1E1B18]"
+            >
+              <span className="font-sans text-sm font-extrabold text-[#1E1B18]">
+                {formatShortStampDate(letter.send_date)}
+              </span>
+              <span className="font-sans text-[11px] font-bold text-[#E4483A]">
+                {letter.send_date.slice(0, 4)}
+              </span>
+            </div>
           ))}
-        </ul>
+        </div>
       </section>
-    </>
+    </div>
   );
 }
 
 export default function WriteResultPage(props: ResultPageProps) {
   return (
-    <main>
-      <p>
-        <Link href="/">Home</Link>
-      </p>
-      <SignOutButton />
-      {process.env.NODE_ENV === "development" && <ResetNoteButton />}
-      <Suspense fallback={<p>Loading your preview...</p>}>
+    <main className="bg-floral-beige flex min-h-screen w-full flex-col items-center px-4 py-6 text-[#1E1B18] sm:px-6 sm:py-10">
+      <nav
+        aria-label="Page actions"
+        className="mb-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-2"
+      >
+        <Link
+          href="/"
+          className="rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18] hover:bg-[#FFC93C]"
+        >
+          Home
+        </Link>
+        <div className="flex items-center gap-2">
+          {process.env.NODE_ENV === "development" && <ResetNoteButton />}
+          <SignOutButton />
+        </div>
+      </nav>
+
+      <Suspense
+        fallback={
+          <p className="font-sans text-sm font-bold text-[#1E1B18]">
+            Loading your preview...
+          </p>
+        }
+      >
         <ResultContent
           params={props.params}
           searchParams={props.searchParams}
