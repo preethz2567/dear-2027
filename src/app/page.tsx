@@ -86,7 +86,7 @@ export default function Home(props: HomeProps) {
       </div>
 
       {/* Centered diary page with tape attached to the top edge */}
-      <section className="relative mt-8 flex w-full max-w-md flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 pb-8 pt-10 text-center shadow-[6px_6px_0_#1E1B18] sm:mt-4 sm:px-9 sm:pb-9 sm:pt-11">
+      <section className="relative mt-8 flex w-full max-w-md flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 pb-8 pt-10 text-center shadow-[6px_6px_0_#1E1B18] sm:mt-4 sm:max-w-lg sm:px-9 sm:pb-9 sm:pt-11">
         <div className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 -rotate-2">
           <Sticker
             src="/stickers/tape.png"
@@ -97,7 +97,7 @@ export default function Home(props: HomeProps) {
           />
         </div>
 
-        <h1 className="font-display text-4xl leading-tight text-[#1E1B18] sm:text-5xl">
+        <h1 className="font-display text-4xl leading-tight text-[#1E1B18] sm:whitespace-nowrap sm:text-[2.75rem]">
           Write to future you
         </h1>
 
