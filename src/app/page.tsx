@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ContinueWithGoogleButton } from "@/components/ContinueWithGoogleButton";
+import { GinghamTape } from "@/components/GinghamTape";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { SignOutButton } from "@/components/SignOutButton";
 import { Sticker } from "@/components/Sticker";
@@ -66,15 +67,9 @@ export default function Home(props: HomeProps) {
     <main className="bg-floral-white flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden px-6 py-10 text-[#1E1B18] sm:px-10 sm:py-8">
       {/* Centered diary card with pink tape at top center */}
       <section className="relative flex w-full max-w-md flex-col items-center border-[3px] border-[#23395D] bg-[#F2F7FC] px-6 pb-9 pt-10 text-center shadow-[6px_6px_0_#23395D] sm:max-w-xl sm:px-10 sm:pb-10 sm:pt-11">
-        {/* Pink tape at top center */}
+        {/* Pale blue gingham tape at top center */}
         <div className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 -rotate-2">
-          <Sticker
-            src="/stickers/tape.png"
-            alt="Pink tape strip"
-            width={150}
-            height={55}
-            imageClassName="h-9 w-auto sm:h-11"
-          />
+          <GinghamTape />
         </div>
 
         <HandDrawnTitle className="text-4xl sm:whitespace-nowrap sm:text-5xl">
@@ -87,12 +82,12 @@ export default function Home(props: HomeProps) {
 
         <div className="my-4 flex items-center justify-center">
           <Sticker
-            src="/stickers/hero-cat.png"
-            alt="Cat holding a letter"
-            width={240}
-            height={220}
+            src="/stickers/hero-bunny.png"
+            alt="Bunny holding a letter"
+            width={180}
+            height={287}
             priority
-            imageClassName="h-44 w-auto sm:h-48"
+            imageClassName="h-52 w-auto sm:h-60"
           />
         </div>
 

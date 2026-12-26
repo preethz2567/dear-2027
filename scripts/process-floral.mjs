@@ -46,12 +46,21 @@ async function main() {
       const alpha = ax * ay;
 
       const idx = (y * tileSize + x) * 4;
-      const r = baseBuf[idx] * alpha + shifted[idx] * (1 - alpha);
-      const g = baseBuf[idx + 1] * alpha + shifted[idx + 1] * (1 - alpha);
-      const b = baseBuf[idx + 2] * alpha + shifted[idx + 2] * (1 - alpha);
+      const rawR = baseBuf[idx] * alpha + shifted[idx] * (1 - alpha);
+      const rawG = baseBuf[idx + 1] * alpha + shifted[idx + 1] * (1 - alpha);
+      const rawB = baseBuf[idx + 2] * alpha + shifted[idx + 2] * (1 - alpha);
 
-      // Fade onto pure white (#FFFFFF) so flowers stay light behind cards
-      const fade = 0.28;
+      // Push the warm paper background to pure white while keeping dark blue lines strong
+      const lum = 0.299 * rawR + 0.587 * rawG + 0.114 * rawB;
+      const whitePoint = 228;
+      const scale = lum >= whitePoint ? 1 : lum / whitePoint;
+
+      const r = lum >= whitePoint ? 255 : Math.min(255, Math.round(rawR * (0.75 + 0.25 * scale)));
+      const g = lum >= whitePoint ? 255 : Math.min(255, Math.round(rawG * (0.75 + 0.25 * scale)));
+      const b = lum >= whitePoint ? 255 : Math.min(255, Math.round(rawB * (0.85 + 0.15 * scale)));
+
+      // Slightly lighter navy visibility on white (fade = 0.36)
+      const fade = 0.36;
       out[idx] = Math.round(255 * (1 - fade) + r * fade);
       out[idx + 1] = Math.round(255 * (1 - fade) + g * fade);
       out[idx + 2] = Math.round(255 * (1 - fade) + b * fade);
@@ -61,7 +70,7 @@ async function main() {
 
   await sharp(out, { raw: { width: tileSize, height: tileSize, channels: 4 } })
     .removeAlpha()
-    .jpeg({ quality: 80, mozjpeg: true })
+    .jpeg({ quality: 82, mozjpeg: true })
     .toFile(OUTPUT_PATH);
 
   const stat = await fs.stat(OUTPUT_PATH);

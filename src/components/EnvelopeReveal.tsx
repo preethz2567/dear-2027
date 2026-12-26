@@ -67,12 +67,12 @@ export function EnvelopeReveal({
           className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-8 py-8 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none"
         >
           <Image
-            src="/stickers/envelope.png"
+            src="/stickers/envelope-flowers.png"
             alt=""
             width={220}
-            height={164}
+            height={220}
             priority
-            className="mx-auto h-36 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-44"
+            className="mx-auto h-40 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-48"
           />
           <span className="mt-4 inline-block rounded-lg border-2 border-[#23395D] bg-[#23395D] px-5 py-2 font-sans text-base font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18]">
             Tap to open your preview letter

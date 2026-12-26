@@ -7,6 +7,8 @@ const OUT_DIR = path.resolve("public/stickers");
 
 const TARGET_MAX_SIZES = {
   "hero-cat.png": 720,
+  "hero-bunny.png": 720,
+  "envelope-flowers.png": 520,
   "envelope.png": 420,
   "stamp.png": 420,
   "star.png": 420,

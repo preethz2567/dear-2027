@@ -86,12 +86,12 @@ export function WriteForm() {
         className="flex w-full max-w-md flex-col items-center border-[3px] border-[#23395D] bg-[#FFFAF0] px-8 py-12 text-center shadow-[6px_6px_0_#23395D]"
       >
         <Image
-          src="/stickers/envelope.png"
+          src="/stickers/envelope-flowers.png"
           alt=""
           width={200}
-          height={148}
+          height={200}
           priority
-          className="animate-envelope-bob h-36 w-auto sm:h-40"
+          className="animate-envelope-bob h-36 w-auto sm:h-44"
         />
         <p className="mt-5 font-display text-3xl text-[#23395D]">
           Writing your letter...
