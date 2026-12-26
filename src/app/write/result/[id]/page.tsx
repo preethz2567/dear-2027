@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { EnvelopeReveal } from "@/components/EnvelopeReveal";
+import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { ResetNoteButton } from "@/components/ResetNoteButton";
 import { SignOutButton } from "@/components/SignOutButton";
 import { parseStoredAvatar } from "@/lib/avatars";
@@ -72,11 +73,11 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-8">
-      <header className="border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 py-4 text-center shadow-[4px_4px_0_#1E1B18]">
-        <h1 className="font-display text-4xl text-[#1E1B18] sm:text-5xl">
+      <header className="border-[3px] border-[#23395D] bg-[#DCE8F5] px-6 py-4 text-center shadow-[4px_4px_0_#23395D]">
+        <HandDrawnTitle className="text-3xl sm:text-5xl">
           Your 2027 letters are scheduled
-        </h1>
-        <p className="mt-1.5 font-sans text-base font-semibold text-[#1E1B18]">
+        </HandDrawnTitle>
+        <p className="mt-2 font-sans text-base font-semibold text-[#23395D]">
           Hang tight, {writer.name} — {letters.length} letters are stamped and
           waiting for their turn.
         </p>
@@ -96,7 +97,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
       <section aria-labelledby="schedule-heading" className="w-full">
         <h2
           id="schedule-heading"
-          className="mb-3 inline-block border-2 border-[#1E1B18] bg-[#FFFDF8] px-4 py-1 font-display text-2xl text-[#1E1B18] shadow-[3px_3px_0_#1E1B18]"
+          className="mb-3 inline-block border-2 border-[#23395D] bg-[#FFFAF0] px-4 py-1 font-display text-2xl text-[#23395D] shadow-[3px_3px_0_#23395D]"
         >
           Delivery stamps
         </h2>
@@ -104,7 +105,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
           {letters.map((letter) => (
             <div
               key={letter.id}
-              className="flex flex-col items-center justify-center border-2 border-dashed border-[#E4483A] bg-[#FFFDF8] px-2 py-2.5 text-center shadow-[2px_2px_0_#1E1B18]"
+              className="flex flex-col items-center justify-center border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] px-2 py-2.5 text-center shadow-[2px_2px_0_#23395D]"
             >
               <span className="font-sans text-sm font-extrabold text-[#1E1B18]">
                 {formatShortStampDate(letter.send_date)}
@@ -122,14 +123,14 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
 export default function WriteResultPage(props: ResultPageProps) {
   return (
-    <main className="bg-floral-beige flex min-h-screen w-full flex-col items-center px-4 py-6 text-[#1E1B18] sm:px-6 sm:py-10">
+    <main className="bg-floral-white flex min-h-screen w-full flex-col items-center px-4 py-6 text-[#1E1B18] sm:px-6 sm:py-10">
       <nav
         aria-label="Page actions"
         className="mb-6 flex w-full max-w-2xl flex-wrap items-center justify-between gap-2"
       >
         <Link
           href="/"
-          className="rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3 py-1.5 text-xs font-bold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18] hover:bg-[#FFC93C]"
+          className="rounded-lg border-2 border-[#23395D] bg-[#FFFAF0] px-3 py-1.5 text-xs font-bold text-[#23395D] shadow-[2px_2px_0_#23395D] hover:bg-[#DCE8F5]"
         >
           Home
         </Link>

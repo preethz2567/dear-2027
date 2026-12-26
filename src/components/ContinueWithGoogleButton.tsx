@@ -36,7 +36,7 @@ export function ContinueWithGoogleButton() {
         type="button"
         onClick={handleSignIn}
         disabled={loading}
-        className="cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-7 py-3.5 text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none"
+        className="cursor-pointer rounded-xl border-[3px] border-[#23395D] bg-[#23395D] px-7 py-3.5 text-lg font-extrabold text-[#FFFDF8] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-[2px_2px_0_#1E1B18] motion-reduce:transition-none"
       >
         {loading ? "Redirecting to Google..." : "Continue with Google"}
       </button>

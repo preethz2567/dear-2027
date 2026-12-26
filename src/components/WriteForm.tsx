@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import {
   AVATAR_FILES,
   getAvatarSrc,
@@ -82,7 +83,7 @@ export function WriteForm() {
     return (
       <section
         aria-live="polite"
-        className="flex w-full max-w-md flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-8 py-12 text-center shadow-[6px_6px_0_#1E1B18]"
+        className="flex w-full max-w-md flex-col items-center border-[3px] border-[#23395D] bg-[#FFFAF0] px-8 py-12 text-center shadow-[6px_6px_0_#23395D]"
       >
         <Image
           src="/stickers/envelope.png"
@@ -92,7 +93,7 @@ export function WriteForm() {
           priority
           className="animate-envelope-bob h-36 w-auto sm:h-40"
         />
-        <p className="mt-5 font-display text-3xl text-[#1E1B18]">
+        <p className="mt-5 font-display text-3xl text-[#23395D]">
           Writing your letter...
         </p>
       </section>
@@ -103,15 +104,15 @@ export function WriteForm() {
     return (
       <section
         aria-labelledby="avatar-heading"
-        className="flex w-full max-w-2xl flex-col items-center border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-5 py-8 text-center shadow-[6px_6px_0_#1E1B18] sm:px-8 sm:py-10"
+        className="flex w-full max-w-2xl flex-col items-center border-[3px] border-[#23395D] bg-[#F2F7FC] px-5 py-8 text-center shadow-[6px_6px_0_#23395D] sm:px-8 sm:py-10"
       >
-        <h1
+        <HandDrawnTitle
           id="avatar-heading"
-          className="font-display text-4xl text-[#1E1B18] sm:text-5xl"
+          className="text-4xl sm:text-5xl"
         >
           Pick your avatar
-        </h1>
-        <p className="mt-1.5 font-sans text-sm font-semibold text-[#1E1B18] sm:text-base">
+        </HandDrawnTitle>
+        <p className="mt-2 font-sans text-sm font-semibold text-[#23395D] sm:text-base">
           Choose a stamp for the top corner of your letters.
         </p>
 
@@ -132,10 +133,10 @@ export function WriteForm() {
                   setSelectedAvatar(file);
                   setError(null);
                 }}
-                className={`relative inline-flex h-24 w-24 cursor-pointer items-center justify-center rounded-full p-0.5 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E1B18] motion-reduce:transition-none sm:h-28 sm:w-28 ${
+                className={`relative inline-flex h-24 w-24 cursor-pointer items-center justify-center rounded-full p-0.5 transition-transform focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:h-28 sm:w-28 ${
                   isSelected
-                    ? "-rotate-3 border-[3px] border-[#1E1B18] bg-[#FFFDF8] shadow-[4px_4px_0_#1E1B18]"
-                    : "border-2 border-[#1E1B18]/25 hover:scale-105"
+                    ? "-rotate-3 border-[3px] border-[#23395D] bg-[#FFFAF0] shadow-[4px_4px_0_#23395D]"
+                    : "border-2 border-[#23395D]/25 hover:scale-105"
                 }`}
               >
                 <Image
@@ -168,7 +169,7 @@ export function WriteForm() {
               setError(null);
             }
           }}
-          className="cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-8 py-3 font-sans text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-50 motion-reduce:transition-none"
+          className="cursor-pointer rounded-xl border-[3px] border-[#23395D] bg-[#23395D] px-8 py-3 font-sans text-lg font-extrabold text-[#FFFDF8] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-[2px_2px_0_#1E1B18] motion-reduce:transition-none"
         >
           Next
         </button>
@@ -185,27 +186,29 @@ export function WriteForm() {
   return (
     <section
       aria-labelledby="note-heading"
-      className="relative w-full max-w-2xl border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 pb-9 pt-8 shadow-[6px_6px_0_#1E1B18] sm:px-10 sm:pb-10 sm:pt-10"
+      className="relative w-full max-w-2xl border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-9 pt-8 shadow-[6px_6px_0_#23395D] sm:px-10 sm:pb-10 sm:pt-10"
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1
+          <HandDrawnTitle
             id="note-heading"
-            className="font-display text-3xl text-[#1E1B18] sm:text-4xl"
+            className="text-3xl sm:text-4xl"
           >
             Write your note
-          </h1>
-          <button
-            type="button"
-            onClick={() => setStep("avatar")}
-            className="mt-2 cursor-pointer rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3 py-1 text-xs font-bold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18] hover:bg-[#F7A8B0]"
-          >
-            Back
-          </button>
+          </HandDrawnTitle>
+          <div className="mt-2">
+            <button
+              type="button"
+              onClick={() => setStep("avatar")}
+              className="cursor-pointer rounded-lg border-2 border-[#23395D] bg-[#FFFAF0] px-3 py-1 text-xs font-bold text-[#23395D] shadow-[2px_2px_0_#23395D] hover:bg-[#DCE8F5]"
+            >
+              Back
+            </button>
+          </div>
         </div>
 
         {selectedAvatar && (
-          <div className="rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFDF8] p-1 shadow-[2px_2px_0_#1E1B18]">
+          <div className="rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
             <Image
               src={getAvatarSrc(selectedAvatar)}
               alt="Selected avatar stamp"
@@ -332,7 +335,7 @@ export function WriteForm() {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full cursor-pointer rounded-xl border-[3px] border-[#1E1B18] bg-[#FFC93C] px-7 py-3.5 font-sans text-lg font-extrabold text-[#1E1B18] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-60 motion-reduce:transition-none sm:w-auto"
+            className="w-full cursor-pointer rounded-xl border-[3px] border-[#23395D] bg-[#23395D] px-7 py-3.5 font-sans text-lg font-extrabold text-[#FFFDF8] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] disabled:cursor-not-allowed disabled:opacity-45 disabled:shadow-[2px_2px_0_#1E1B18] motion-reduce:transition-none sm:w-auto"
           >
             Seal my letter
           </button>

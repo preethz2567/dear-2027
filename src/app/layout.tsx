@@ -26,7 +26,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${gochiHand.variable} ${nunito.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-[#F1E4CC] text-[#1E1B18] font-sans">
+      <body className="min-h-full flex flex-col bg-[#FFFFFF] text-[#1E1B18] font-sans">
         {children}
       </body>
     </html>

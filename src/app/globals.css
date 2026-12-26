@@ -48,9 +48,15 @@
   }
 }
 
-.bg-floral-beige {
-  background-color: #f1e4cc;
+.bg-floral-white {
+  background-color: #ffffff;
   background-image: url("/patterns/floral-tile.jpg");
   background-repeat: repeat;
-  background-size: 480px 480px;
+  background-size: 420px 420px;
+}
+
+@media (min-width: 640px) {
+  .bg-floral-white {
+    background-size: 700px 700px;
+  }
 }

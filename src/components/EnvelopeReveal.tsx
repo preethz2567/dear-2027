@@ -64,7 +64,7 @@ export function EnvelopeReveal({
           type="button"
           onClick={handleOpen}
           aria-label="Open your letter from past you"
-          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#1E1B18] bg-[#FFFDF8] px-8 py-8 shadow-[5px_5px_0_#1E1B18] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1E1B18] motion-reduce:transition-none"
+          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-8 py-8 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none"
         >
           <Image
             src="/stickers/envelope.png"
@@ -74,7 +74,7 @@ export function EnvelopeReveal({
             priority
             className="mx-auto h-36 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-44"
           />
-          <span className="mt-4 inline-block rounded-lg border-2 border-[#1E1B18] bg-[#FFC93C] px-5 py-2 font-sans text-base font-extrabold text-[#1E1B18] shadow-[2px_2px_0_#1E1B18]">
+          <span className="mt-4 inline-block rounded-lg border-2 border-[#23395D] bg-[#23395D] px-5 py-2 font-sans text-base font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18]">
             Tap to open your preview letter
           </span>
         </button>
@@ -85,10 +85,10 @@ export function EnvelopeReveal({
   const lines = body ? body.split(/\r?\n/) : [];
 
   return (
-    <article className="relative w-full border-[3px] border-[#1E1B18] bg-[#FFFDF8] px-6 pb-10 pt-8 shadow-[6px_6px_0_#1E1B18] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
+    <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-10 pt-8 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
       {/* Avatar as a postage stamp in the top-right corner */}
       {avatarFile && (
-        <div className="float-right mb-3 ml-4 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFDF8] p-1 shadow-[2px_2px_0_#1E1B18]">
+        <div className="float-right mb-3 ml-4 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
           <Image
             src={getAvatarSrc(avatarFile)}
             alt="Your chosen avatar stamp"
