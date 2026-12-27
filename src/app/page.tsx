@@ -74,6 +74,10 @@ export default function Home(props: HomeProps) {
           <GinghamTape />
         </div>
 
+        <p className="mb-1 text-base font-extrabold uppercase tracking-[0.14em] text-[#23395D]">
+          Dear 2027
+        </p>
+
         <HandDrawnTitle className="text-4xl sm:whitespace-nowrap sm:text-5xl">
           Write to future you
         </HandDrawnTitle>
