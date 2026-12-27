@@ -3,20 +3,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockQueryDueLetters,
+  mockQueryEmptyFutureLetters,
   mockClaimLetter,
   mockUpdateLetter,
   mockReleaseClaim,
   mockCountRemaining,
   mockGenerateLetterForDelivery,
+  mockGenerateAllLetters,
   mockBuildBackupLetter,
   mockSendLetterEmail,
 } = vi.hoisted(() => ({
   mockQueryDueLetters: vi.fn(),
+  mockQueryEmptyFutureLetters: vi.fn(),
   mockClaimLetter: vi.fn(),
   mockUpdateLetter: vi.fn(),
   mockReleaseClaim: vi.fn(),
   mockCountRemaining: vi.fn(),
   mockGenerateLetterForDelivery: vi.fn(),
+  mockGenerateAllLetters: vi.fn(),
   mockBuildBackupLetter: vi.fn(),
   mockSendLetterEmail: vi.fn(),
 }));
@@ -74,6 +78,21 @@ vi.mock("@/lib/supabase", () => ({
               }),
             }),
           }),
+          gt: () => ({
+            is: () => ({
+              is: () => ({
+                is: () => ({
+                  eq: () => ({
+                    is: () => ({
+                      order: () => ({
+                        limit: () => mockQueryEmptyFutureLetters(),
+                      }),
+                    }),
+                  }),
+                }),
+              }),
+            }),
+          }),
         };
       },
       update: (values: Record<string, unknown>) => {
@@ -98,7 +117,18 @@ vi.mock("@/lib/supabase", () => ({
           };
         }
         return {
-          eq: (_col: string, id: string) => mockUpdateLetter(id, values),
+          eq: (_col: string, id: string) => {
+            const directResult = mockUpdateLetter(id, values);
+            return {
+              then: (
+                onFulfilled?: (v: unknown) => unknown,
+                onRejected?: (e: unknown) => unknown
+              ) => Promise.resolve(directResult).then(onFulfilled, onRejected),
+              is: () => ({
+                is: () => mockUpdateLetter(id, values),
+              }),
+            };
+          },
         };
       },
     }),
@@ -107,6 +137,7 @@ vi.mock("@/lib/supabase", () => ({
 
 vi.mock("@/lib/gemini", () => ({
   generateLetterForDelivery: mockGenerateLetterForDelivery,
+  generateAllLetters: mockGenerateAllLetters,
   buildBackupLetter: mockBuildBackupLetter,
 }));
 
@@ -120,6 +151,7 @@ describe("GET /api/cron/send-letters", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.stubEnv("CRON_SECRET", "super-secret-cron-token");
+    mockQueryEmptyFutureLetters.mockResolvedValue({ data: [], error: null });
   });
 
   afterEach(() => {
@@ -372,5 +404,100 @@ describe("GET /api/cron/send-letters", () => {
       note: "Keep going",
     });
     expect(mockSendLetterEmail).toHaveBeenCalledTimes(1);
+  });
+
+  it("backfills empty future letters with one batch call per writer (max 3 writers) and never overwrites existing text", async () => {
+    mockQueryDueLetters.mockResolvedValue({ data: [], error: null });
+    mockCountRemaining.mockResolvedValue({ count: 0, error: null });
+    mockQueryEmptyFutureLetters.mockResolvedValue({
+      data: [
+        {
+          id: "w1-existing",
+          writer_id: "writer-1",
+          send_date: "2027-02-01",
+          subject: "Already filled",
+          body: "Existing body",
+          writers: { id: "writer-1", name: "Asha", note: "Note 1", confirmed: true, unsubscribed_at: null },
+        },
+        {
+          id: "w1-empty-1",
+          writer_id: "writer-1",
+          send_date: "2027-03-01",
+          subject: null,
+          body: null,
+          writers: { id: "writer-1", name: "Asha", note: "Note 1", confirmed: true, unsubscribed_at: null },
+        },
+        {
+          id: "w1-empty-2",
+          writer_id: "writer-1",
+          send_date: "2027-04-01",
+          subject: null,
+          body: null,
+          writers: { id: "writer-1", name: "Asha", note: "Note 1", confirmed: true, unsubscribed_at: null },
+        },
+        {
+          id: "w2-empty-1",
+          writer_id: "writer-2",
+          send_date: "2027-03-15",
+          subject: null,
+          body: null,
+          writers: { id: "writer-2", name: "Bala", note: "Note 2", confirmed: true, unsubscribed_at: null },
+        },
+        {
+          id: "w3-empty-1",
+          writer_id: "writer-3",
+          send_date: "2027-03-20",
+          subject: null,
+          body: null,
+          writers: { id: "writer-3", name: "Chitra", note: "Note 3", confirmed: true, unsubscribed_at: null },
+        },
+        {
+          id: "w4-empty-1",
+          writer_id: "writer-4",
+          send_date: "2027-03-25",
+          subject: null,
+          body: null,
+          writers: { id: "writer-4", name: "Dev", note: "Note 4", confirmed: true, unsubscribed_at: null },
+        },
+      ],
+      error: null,
+    });
+
+    mockGenerateAllLetters.mockImplementation(
+      async ({ name, sendDates }: { name: string; sendDates: string[] }) => ({
+        ok: true,
+        distress: false,
+        letters: sendDates.map((sendDate) => ({
+          sendDate,
+          subject: `Subject for ${name} ${sendDate}`,
+          body: `Body for ${name} ${sendDate}`,
+        })),
+      })
+    );
+    mockUpdateLetter.mockResolvedValue({ error: null });
+
+    const req = new NextRequest(
+      "http://localhost:3000/api/cron/send-letters",
+      {
+        headers: { authorization: "Bearer super-secret-cron-token" },
+      }
+    );
+
+    const res = await GET(req);
+    expect(res.status).toBe(200);
+    const json = await res.json();
+
+    expect(json.backfilledWriters).toBe(3);
+    expect(json.backfilledLetters).toBe(4);
+    expect(mockGenerateAllLetters).toHaveBeenCalledTimes(3);
+    expect(mockGenerateAllLetters).toHaveBeenNthCalledWith(1, {
+      name: "Asha",
+      note: "Note 1",
+      sendDates: ["2027-03-01", "2027-04-01"],
+    });
+    expect(mockUpdateLetter).not.toHaveBeenCalledWith(
+      "w1-existing",
+      expect.anything()
+    );
   });
 });

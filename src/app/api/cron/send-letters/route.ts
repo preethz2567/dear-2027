@@ -4,6 +4,7 @@ import { parseStoredAvatar } from "@/lib/avatars";
 import { sendLetterEmail } from "@/lib/email";
 import {
   buildBackupLetter,
+  generateAllLetters,
   generateLetterForDelivery,
 } from "@/lib/gemini";
 import { getSupabaseServerClient } from "@/lib/supabase";
@@ -11,6 +12,7 @@ import { getSupabaseServerClient } from "@/lib/supabase";
 export const maxDuration = 60;
 
 const MAX_EMAILS_PER_RUN = 90;
+const MAX_BACKFILL_WRITERS_PER_RUN = 3;
 const TIME_BUDGET_MS = 45_000;
 const CLAIM_TTL_MS = 60 * 60 * 1000; // 1 hour
 const SEND_DELAY_MS = 120;
@@ -267,6 +269,101 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    let backfilledWriters = 0;
+    let backfilledLetters = 0;
+
+    if (Date.now() - startedAt < TIME_BUDGET_MS) {
+      const { data: emptyFutureLetters, error: backfillQueryError } =
+        await supabase
+          .from("letters")
+          .select(
+            "id, writer_id, send_date, subject, body, writers!inner(id, name, note, confirmed, unsubscribed_at)"
+          )
+          .gt("send_date", todayKolkata)
+          .is("sent_at", null)
+          .is("subject", null)
+          .is("body", null)
+          .eq("writers.confirmed", true)
+          .is("writers.unsubscribed_at", null)
+          .order("send_date", { ascending: true })
+          .limit(100);
+
+      if (backfillQueryError) {
+        console.error("Cron backfill query error:", backfillQueryError);
+      } else if (emptyFutureLetters && emptyFutureLetters.length > 0) {
+        const byWriter = new Map<
+          string,
+          {
+            name: string;
+            note: string;
+            rows: Array<{ id: string; send_date: string }>;
+          }
+        >();
+
+        for (const row of emptyFutureLetters as DueLetterRow[]) {
+          if (row.subject?.trim() || row.body?.trim()) continue;
+          const writer = Array.isArray(row.writers)
+            ? row.writers[0]
+            : row.writers;
+          if (!writer || !writer.confirmed || writer.unsubscribed_at) continue;
+
+          const existing = byWriter.get(writer.id);
+          if (existing) {
+            existing.rows.push({ id: row.id, send_date: row.send_date });
+          } else if (byWriter.size < MAX_BACKFILL_WRITERS_PER_RUN) {
+            byWriter.set(writer.id, {
+              name: writer.name,
+              note: writer.note,
+              rows: [{ id: row.id, send_date: row.send_date }],
+            });
+          }
+        }
+
+        for (const [writerId, group] of byWriter.entries()) {
+          if (Date.now() - startedAt >= TIME_BUDGET_MS) break;
+
+          const batch = await generateAllLetters({
+            name: group.name,
+            note: group.note,
+            sendDates: group.rows.map((r) => r.send_date),
+          });
+
+          if (!batch.ok) {
+            console.warn(
+              `Cron backfill batch failed for writer ${writerId}: ${batch.error}`
+            );
+            continue;
+          }
+
+          backfilledWriters += 1;
+          const byDate = new Map(
+            batch.letters.map((item) => [item.sendDate, item])
+          );
+
+          for (const row of group.rows) {
+            const item = byDate.get(row.send_date);
+            if (!item) continue;
+
+            const { error: fillError } = await supabase
+              .from("letters")
+              .update({ subject: item.subject, body: item.body })
+              .eq("id", row.id)
+              .is("subject", null)
+              .is("body", null);
+
+            if (fillError) {
+              console.error(
+                `Cron backfill save failed for letter ${row.id}:`,
+                fillError
+              );
+            } else {
+              backfilledLetters += 1;
+            }
+          }
+        }
+      }
+    }
+
     const { count: remainingCount } = await supabase
       .from("letters")
       .select("id, writers!inner(id)", { count: "exact", head: true })
@@ -278,7 +375,7 @@ export async function GET(request: NextRequest) {
     const remaining = remainingCount ?? 0;
 
     console.info(
-      `Cron send-letters (${todayKolkata}): sent=${sentCount}, failed=${failedCount}, remaining=${remaining}, elapsedMs=${Date.now() - startedAt}`
+      `Cron send-letters (${todayKolkata}): sent=${sentCount}, failed=${failedCount}, remaining=${remaining}, backfilledWriters=${backfilledWriters}, backfilledLetters=${backfilledLetters}, elapsedMs=${Date.now() - startedAt}`
     );
 
     return NextResponse.json(
@@ -287,6 +384,8 @@ export async function GET(request: NextRequest) {
         sent: sentCount,
         failed: failedCount,
         remaining,
+        backfilledWriters,
+        backfilledLetters,
       },
       { status: 200 }
     );
