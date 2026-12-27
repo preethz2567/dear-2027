@@ -82,6 +82,12 @@ export default function Home(props: HomeProps) {
           Your letters arrive through 2027.
         </p>
 
+        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#1E1B18]">
+          Write one rough note about your hopes, plans, or life right now. We
+          turn it into personal letters from past you and email them through
+          2027.
+        </p>
+
         <div className="my-4 flex items-center justify-center">
           <Sticker
             src="/stickers/hero-bunny.png"
@@ -100,6 +106,19 @@ export default function Home(props: HomeProps) {
         >
           <HomeContent searchParams={props.searchParams} />
         </Suspense>
+
+        <nav
+          aria-label="Legal"
+          className="mt-5 flex items-center justify-center gap-3 text-xs font-bold text-[#23395D]"
+        >
+          <Link href="/privacy" className="underline hover:text-[#1E1B18]">
+            Privacy
+          </Link>
+          <span aria-hidden="true">·</span>
+          <Link href="/terms" className="underline hover:text-[#1E1B18]">
+            Terms
+          </Link>
+        </nav>
       </section>
     </main>
   );

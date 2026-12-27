@@ -11,6 +11,7 @@ export function SignOutButton() {
   async function handleSignOut() {
     setLoading(true);
     try {
+      window.google?.accounts?.id?.disableAutoSelect?.();
       const supabase = createSupabaseBrowserClient();
       await supabase.auth.signOut();
       router.push("/");
