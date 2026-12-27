@@ -1,18 +1,31 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import Image from "next/image";
+import { LetterReactions } from "@/components/LetterReactions";
 import { getAvatarSrc, type AvatarFile } from "@/lib/avatars";
 import { stripLeadingDateLine } from "@/lib/gemini";
+import type { LetterReaction } from "@/lib/reactions";
 
 interface EnvelopeRevealProps {
   writerId: string;
+  previewLetterId?: string | null;
+  previewReaction?: LetterReaction | null;
+  isPreviewUnlocked?: boolean;
   subject: string | null;
   body: string | null;
   sendDateLabel: string | null;
   aiError: boolean;
   avatarFile: AvatarFile | null;
 }
+
+const HEART_BURST_PARTICLES = [
+  { tx: "-48px", ty: "-44px", rot: "-18deg", color: "#F7A8B0" },
+  { tx: "0px", ty: "-58px", rot: "6deg", color: "#E4483A" },
+  { tx: "48px", ty: "-42px", rot: "20deg", color: "#F7A8B0" },
+  { tx: "-58px", ty: "-10px", rot: "-24deg", color: "#E4483A" },
+  { tx: "58px", ty: "-12px", rot: "22deg", color: "#F7A8B0" },
+] as const;
 
 function isHandwrittenLine(
   line: string,
@@ -34,6 +47,9 @@ function subscribeToStorage(callback: () => void) {
 
 export function EnvelopeReveal({
   writerId,
+  previewLetterId = null,
+  previewReaction = null,
+  isPreviewUnlocked = false,
   subject,
   body,
   sendDateLabel,
@@ -101,7 +117,39 @@ export function EnvelopeReveal({
   }
 
   return (
-    <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-10 pt-8 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
+    <div className="relative flex w-full flex-col gap-5">
+      {justOpened && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute left-1/2 top-2 z-20 -translate-x-1/2 motion-reduce:hidden"
+        >
+          {HEART_BURST_PARTICLES.map((particle, index) => (
+            <svg
+              key={index}
+              viewBox="0 0 24 24"
+              fill="none"
+              style={
+                {
+                  "--tx": particle.tx,
+                  "--ty": particle.ty,
+                  "--rot": particle.rot,
+                } as CSSProperties
+              }
+              className="animate-heart-burst absolute left-0 top-0 h-6 w-6"
+            >
+              <path
+                d="M12 20.5C12 20.5 4 15.2 4 9.2C4 6.5 6.2 4.5 8.8 4.5C10.4 4.5 11.5 5.4 12 6.5C12.5 5.4 13.6 4.5 15.2 4.5C17.8 4.5 20 6.5 20 9.2C20 15.2 12 20.5 12 20.5Z"
+                fill={particle.color}
+                stroke="#23395D"
+                strokeWidth="1.8"
+                strokeLinejoin="round"
+              />
+            </svg>
+          ))}
+        </div>
+      )}
+
+      <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-10 pt-8 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
       {/* Avatar as a postage stamp in the top-right corner */}
       {avatarFile && (
         <div className="float-right mb-3 ml-4 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
@@ -160,6 +208,14 @@ export function EnvelopeReveal({
             : "No preview letter is available yet. Your letters will be generated at send time."}
         </p>
       )}
-    </article>
+      </article>
+
+      {isPreviewUnlocked && previewLetterId && subject && body && (
+        <LetterReactions
+          letterId={previewLetterId}
+          initialReaction={previewReaction}
+        />
+      )}
+    </div>
   );
 }

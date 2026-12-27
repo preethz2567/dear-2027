@@ -1,4 +1,5 @@
 import { parseStoredAvatar, type AvatarFile } from "./avatars";
+import { parseReaction, type LetterReaction } from "./reactions";
 import { getSupabaseServerClient } from "./supabase";
 import { createSupabaseServerClient } from "./supabase/server";
 
@@ -29,6 +30,7 @@ export type LetterAccessResult =
       sendDate: string;
       subject: string | null;
       body: string | null;
+      reaction: LetterReaction | null;
     };
 
 export async function loadAuthorizedLetter(
@@ -52,7 +54,7 @@ export async function loadAuthorizedLetter(
   const { data: letter, error } = await supabase
     .from("letters")
     .select(
-      "id, send_date, subject, body, writer_id, writers!inner(id, user_id, name, avatar)"
+      "id, send_date, subject, body, reaction, writer_id, writers!inner(id, user_id, name, avatar)"
     )
     .eq("id", id)
     .eq("writers.user_id", user.id)
@@ -85,5 +87,6 @@ export async function loadAuthorizedLetter(
     sendDate: letter.send_date,
     subject: letter.subject,
     body: letter.body,
+    reaction: parseReaction(letter.reaction),
   };
 }

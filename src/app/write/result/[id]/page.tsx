@@ -6,10 +6,14 @@ import { connection } from "next/server";
 import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { EnvelopeReveal } from "@/components/EnvelopeReveal";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
+import { PompomCompanion } from "@/components/PompomCompanion";
 import { ResetNoteButton } from "@/components/ResetNoteButton";
 import { SignOutButton } from "@/components/SignOutButton";
 import { WelcomeEmailPopup } from "@/components/WelcomeEmailPopup";
 import { parseStoredAvatar } from "@/lib/avatars";
+import { getTodayInKolkata } from "@/lib/letter-access";
+import { getPompomReturnMessage } from "@/lib/pompom";
+import { parseReaction } from "@/lib/reactions";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -67,7 +71,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
   const { data: letters, error: lettersError } = await supabase
     .from("letters")
-    .select("id, send_date, subject, body")
+    .select("id, send_date, subject, body, reaction")
     .eq("writer_id", writer.id)
     .order("send_date", { ascending: true });
 
@@ -75,6 +79,11 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
     notFound();
   }
 
+  const todayKolkata = getTodayInKolkata();
+  const returnMessage = getPompomReturnMessage(
+    letters.map((l) => l.send_date),
+    todayKolkata
+  );
   const previewLetter = letters.find((letter) => letter.subject && letter.body);
   const avatarFile = parseStoredAvatar(writer.avatar);
 
@@ -94,8 +103,15 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
         </p>
       </header>
 
+      <PompomCompanion returnMessage={returnMessage} />
+
       <EnvelopeReveal
         writerId={writer.id}
+        previewLetterId={previewLetter?.id ?? null}
+        previewReaction={parseReaction(previewLetter?.reaction)}
+        isPreviewUnlocked={Boolean(
+          previewLetter && previewLetter.send_date <= todayKolkata
+        )}
         subject={previewLetter?.subject ?? null}
         body={previewLetter?.body ?? null}
         sendDateLabel={

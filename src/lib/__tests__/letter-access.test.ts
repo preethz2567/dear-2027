@@ -103,6 +103,7 @@ describe("loadAuthorizedLetter", () => {
       sendDate: "2027-02-05",
       subject: "Hello",
       body: "Dear Alex",
+      reaction: null,
     });
   });
 });

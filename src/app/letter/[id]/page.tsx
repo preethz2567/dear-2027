@@ -6,6 +6,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
+import { LetterReactions } from "@/components/LetterReactions";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getAvatarSrc } from "@/lib/avatars";
 import { formatEmailDate } from "@/lib/email";
@@ -141,6 +142,8 @@ async function LetterContent({ params }: LetterPageProps) {
           )}
         </div>
       </article>
+
+      <LetterReactions letterId={id} initialReaction={access.reaction} />
 
       <Link
         href={`/write/result/${access.writerId}`}

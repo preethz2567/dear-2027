@@ -41,9 +41,50 @@
   animation: envelope-bob 1.6s ease-in-out infinite;
 }
 
+@keyframes pompom-hop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-14px) scale(1.04);
+  }
+  65% {
+    transform: translateY(0) scale(0.97);
+  }
+  82% {
+    transform: translateY(-5px) scale(1.02);
+  }
+}
+
+.animate-pompom-hop {
+  animation: pompom-hop 480ms ease-out;
+}
+
+@keyframes heart-burst {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4) rotate(0deg);
+  }
+  20% {
+    opacity: 1;
+    transform: translate(calc(var(--tx) * 0.35), calc(var(--ty) * 0.35)) scale(1) rotate(var(--rot));
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--tx), var(--ty)) scale(0.75) rotate(var(--rot));
+  }
+}
+
+.animate-heart-burst {
+  animation: heart-burst 850ms ease-out forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-sticker-wiggle,
-  .animate-envelope-bob {
+  .animate-envelope-bob,
+  .animate-pompom-hop,
+  .animate-heart-burst {
     animation: none;
   }
 }

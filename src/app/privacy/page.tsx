@@ -35,7 +35,8 @@ export default function PrivacyPage() {
               When you sign in with Google and write a note on Dear 2027, we
               store your name, email address, Google account user ID, the note
               you write, your chosen delivery schedule (monthly or random), your
-              chosen avatar, and the scheduled letters generated for you.
+              chosen avatar, the scheduled letters generated for you, and any
+              reaction you pick for a letter (along with when you reacted).
             </p>
           </section>
 
