@@ -1,4 +1,5 @@
 import { after, NextResponse } from "next/server";
+import { sendWelcomeEmail } from "@/lib/email";
 import { generateAllLetters, generatePreviewLetter } from "@/lib/gemini";
 import { scheduleDatesThrough2027 } from "@/lib/schedule";
 import { getSupabaseServerClient } from "@/lib/supabase";
@@ -175,6 +176,24 @@ export async function POST(request: Request) {
       }
     }
 
+    const welcomeResult = await sendWelcomeEmail({
+      to: email,
+      name,
+      note,
+      previewSubject: preview.ok ? preview.subject : null,
+      previewBody: preview.ok ? preview.body : null,
+      previewSendDate: firstLetter.send_date,
+      writerId: writer.id,
+      avatarFile: avatar,
+    });
+
+    if (!welcomeResult.ok) {
+      console.error(
+        "Welcome email failed (signup still succeeded):",
+        welcomeResult.error
+      );
+    }
+
     const remainingLetters = insertedLetters.slice(1);
     if (remainingLetters.length > 0) {
       after(async () => {
@@ -211,6 +230,7 @@ export async function POST(request: Request) {
         status: "created",
         writerId: writer.id,
         aiError: preview.ok ? null : preview.error,
+        welcomeEmailSent: welcomeResult.ok,
       },
       { status: 201 }
     );

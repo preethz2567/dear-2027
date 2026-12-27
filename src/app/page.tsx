@@ -2,10 +2,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { ContinueWithGoogleButton } from "@/components/ContinueWithGoogleButton";
+import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { GinghamTape } from "@/components/GinghamTape";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { SignOutButton } from "@/components/SignOutButton";
 import { Sticker } from "@/components/Sticker";
+import { MASCOT_NAME } from "@/lib/constants";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
@@ -87,15 +89,14 @@ export default function Home(props: HomeProps) {
         </p>
 
         <p className="mt-2 max-w-md text-sm leading-relaxed text-[#1E1B18]">
-          Write one rough note about your hopes, plans, or life right now. We
-          turn it into personal letters from past you and email them through
-          2027.
+          Write one rough note about your hopes, plans, or life right now.{" "}
+          {MASCOT_NAME} will travel with you all year, carrying your letters.
         </p>
 
         <div className="my-4 flex items-center justify-center">
           <Sticker
             src="/stickers/hero-bunny.png"
-            alt="Bunny holding a letter"
+            alt={`${MASCOT_NAME} the bunny holding a letter`}
             width={180}
             height={287}
             priority
@@ -123,6 +124,8 @@ export default function Home(props: HomeProps) {
             Terms
           </Link>
         </nav>
+
+        <CreatorSupportLink className="mt-2" />
       </section>
     </main>
   );

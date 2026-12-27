@@ -142,22 +142,23 @@ export async function GET(request: NextRequest) {
       let subject = row.subject?.trim() ?? "";
       let body = row.body?.trim() ?? "";
 
-      if (!subject || !body) {
-        const { data: writerLetters } = await supabase
-          .from("letters")
-          .select("id, send_date, subject, body")
-          .eq("writer_id", writer.id)
-          .order("send_date", { ascending: true });
+      const { data: writerLetters } = await supabase
+        .from("letters")
+        .select("id, send_date, subject, body")
+        .eq("writer_id", writer.id)
+        .order("send_date", { ascending: true });
 
-        const ordered = (writerLetters ?? []) as Array<{
-          id: string;
-          send_date: string;
-          subject: string | null;
-          body: string | null;
-        }>;
-        const currentIndex = ordered.findIndex((l) => l.id === row.id);
-        const totalLetters = ordered.length > 0 ? ordered.length : 1;
-        const letterNumber = currentIndex >= 0 ? currentIndex + 1 : 1;
+      const ordered = (writerLetters ?? []) as Array<{
+        id: string;
+        send_date: string;
+        subject: string | null;
+        body: string | null;
+      }>;
+      const currentIndex = ordered.findIndex((l) => l.id === row.id);
+      const totalLetters = ordered.length > 0 ? ordered.length : 1;
+      const letterNumber = currentIndex >= 0 ? currentIndex + 1 : 1;
+
+      if (!subject || !body) {
         const previousLetters =
           currentIndex > 0
             ? ordered
@@ -232,6 +233,8 @@ export async function GET(request: NextRequest) {
         subject,
         body,
         sendDate: row.send_date,
+        letterNumber,
+        totalLetters,
         writerId: writer.id,
         letterId: row.id,
         avatarFile: parseStoredAvatar(writer.avatar),

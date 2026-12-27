@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
+import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { SignOutButton } from "@/components/SignOutButton";
 import { WriteForm } from "@/components/WriteForm";
 import { getSupabaseServerClient } from "@/lib/supabase";
@@ -62,6 +63,8 @@ export default function WritePage() {
       >
         <WriteContent />
       </Suspense>
+
+      <CreatorSupportLink className="mt-8" />
     </main>
   );
 }

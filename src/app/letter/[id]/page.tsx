@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getAvatarSrc } from "@/lib/avatars";
@@ -176,6 +177,8 @@ export default function LetterPage(props: LetterPageProps) {
       >
         <LetterContent params={props.params} />
       </Suspense>
+
+      <CreatorSupportLink className="mt-8" />
     </main>
   );
 }

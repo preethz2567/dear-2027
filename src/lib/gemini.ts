@@ -317,8 +317,8 @@ export async function generateAllLetters(params: {
   });
 
   const prompt = [
-    `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
-    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Use natural contractions and your own voice.",
+    `TOP RULE: MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body. Never flatten it into formal English.`,
+    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Use natural contractions and your own voice. Do not use em dashes.",
     `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
     "",
     `Task: Write ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
@@ -461,8 +461,8 @@ export async function generatePreviewLetter(params: {
       : null;
 
   const prompt = [
-    `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
-    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way.",
+    `TOP RULE: MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body. Never flatten it into formal English.`,
+    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Do not use em dashes.",
     `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
     "",
     `Task: Write letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,

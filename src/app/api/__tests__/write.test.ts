@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const {
   mockGetUser,
   mockGeneratePreviewLetter,
+  mockSendWelcomeEmail,
   mockFrom,
   mockWriterSelectUser,
   mockWriterSelectEmail,
@@ -12,6 +13,7 @@ const {
 } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
   mockGeneratePreviewLetter: vi.fn(),
+  mockSendWelcomeEmail: vi.fn(),
   mockFrom: vi.fn(),
   mockWriterSelectUser: vi.fn(),
   mockWriterSelectEmail: vi.fn(),
@@ -47,11 +49,16 @@ vi.mock("@/lib/gemini", () => ({
   generateAllLetters: vi.fn().mockResolvedValue({ ok: true, distress: false, letters: [] }),
 }));
 
+vi.mock("@/lib/email", () => ({
+  sendWelcomeEmail: mockSendWelcomeEmail,
+}));
+
 import { POST } from "@/app/api/write/route";
 
 describe("POST /api/write", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockSendWelcomeEmail.mockResolvedValue({ ok: true, id: "welcome-email-1" });
 
     mockFrom.mockImplementation((table: string) => {
       if (table === "writers") {
@@ -190,7 +197,17 @@ describe("POST /api/write", () => {
       status: "created",
       writerId: "writer-new",
       aiError: null,
+      welcomeEmailSent: true,
     });
+    expect(mockSendWelcomeEmail).toHaveBeenCalledTimes(1);
+    expect(mockSendWelcomeEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "verified@example.com",
+        name: "Alex",
+        writerId: "writer-new",
+        previewSubject: "A note for January",
+      })
+    );
 
     expect(mockWriterInsert).toHaveBeenCalledWith({
       user_id: "user-1",
@@ -227,6 +244,10 @@ describe("POST /api/write", () => {
       ok: false,
       error: "AI unavailable",
     });
+    mockSendWelcomeEmail.mockResolvedValue({
+      ok: false,
+      error: "Resend error",
+    });
 
     const req = new Request("http://localhost:3000/api/write", {
       method: "POST",
@@ -244,6 +265,7 @@ describe("POST /api/write", () => {
       status: "created",
       writerId: "writer-new",
       aiError: "AI unavailable",
+      welcomeEmailSent: false,
     });
     expect(mockLettersUpdate).not.toHaveBeenCalled();
   });

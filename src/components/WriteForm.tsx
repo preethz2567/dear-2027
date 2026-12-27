@@ -56,6 +56,7 @@ export function WriteForm() {
         status?: string;
         writerId?: string;
         aiError?: string | null;
+        welcomeEmailSent?: boolean;
         error?: string;
       };
 
@@ -66,7 +67,10 @@ export function WriteForm() {
       }
 
       if (data.writerId) {
-        const query = data.aiError ? "?aiError=1" : "";
+        const params = new URLSearchParams();
+        if (data.aiError) params.set("aiError", "1");
+        if (data.welcomeEmailSent) params.set("welcomeEmail", "1");
+        const query = params.toString() ? `?${params.toString()}` : "";
         router.push(`/write/result/${data.writerId}${query}`);
         return;
       }

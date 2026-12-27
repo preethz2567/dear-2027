@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
+import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { UnsubscribeActions } from "@/components/UnsubscribeActions";
 import { verifyUnsubscribeToken } from "@/lib/unsubscribe";
@@ -62,6 +63,8 @@ export default function UnsubscribePage(props: UnsubscribePageProps) {
         >
           <UnsubscribeContent searchParams={props.searchParams} />
         </Suspense>
+
+        <CreatorSupportLink className="mt-6" />
       </section>
     </main>
   );

@@ -3,10 +3,12 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
+import { CreatorSupportLink } from "@/components/CreatorSupportLink";
 import { EnvelopeReveal } from "@/components/EnvelopeReveal";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { ResetNoteButton } from "@/components/ResetNoteButton";
 import { SignOutButton } from "@/components/SignOutButton";
+import { WelcomeEmailPopup } from "@/components/WelcomeEmailPopup";
 import { parseStoredAvatar } from "@/lib/avatars";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 
 interface ResultPageProps {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ aiError?: string }>;
+  searchParams: Promise<{ aiError?: string; welcomeEmail?: string }>;
 }
 
 const UUID_REGEX =
@@ -35,7 +37,7 @@ function formatShortStampDate(isoDate: string): string {
 async function ResultContent({ params, searchParams }: ResultPageProps) {
   await connection();
   const { id } = await params;
-  const { aiError } = await searchParams;
+  const { aiError, welcomeEmail } = await searchParams;
 
   const supabaseAuth = await createSupabaseServerClient();
   const {
@@ -78,12 +80,16 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
   return (
     <div className="flex w-full max-w-2xl flex-col items-center gap-8">
+      <WelcomeEmailPopup
+        writerId={writer.id}
+        shouldShow={welcomeEmail === "1"}
+      />
       <header className="border-[3px] border-[#23395D] bg-[#DCE8F5] px-6 py-4 text-center shadow-[4px_4px_0_#23395D]">
         <HandDrawnTitle className="text-3xl sm:text-5xl">
           Your 2027 letters are scheduled
         </HandDrawnTitle>
         <p className="mt-2 font-sans text-base font-semibold text-[#23395D]">
-          Hang tight, {writer.name} — {letters.length} letters are stamped and
+          Hang tight, {writer.name}! {letters.length} letters are stamped and
           waiting for their turn.
         </p>
       </header>
@@ -157,6 +163,8 @@ export default function WriteResultPage(props: ResultPageProps) {
           searchParams={props.searchParams}
         />
       </Suspense>
+
+      <CreatorSupportLink className="mt-8" />
     </main>
   );
 }
