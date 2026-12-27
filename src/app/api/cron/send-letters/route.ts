@@ -2,7 +2,10 @@ import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { parseStoredAvatar } from "@/lib/avatars";
 import { sendLetterEmail } from "@/lib/email";
-import { generateLetterForDelivery } from "@/lib/gemini";
+import {
+  buildBackupLetter,
+  generateLetterForDelivery,
+} from "@/lib/gemini";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
 export const maxDuration = 60;
@@ -19,6 +22,7 @@ interface DueLetterRow {
   subject: string | null;
   body: string | null;
   claimed_at: string | null;
+  generation_attempts?: number | null;
   writers:
     | {
         id: string;
@@ -81,7 +85,7 @@ export async function GET(request: NextRequest) {
     const { data: dueLetters, error: queryError } = await supabase
       .from("letters")
       .select(
-        "id, writer_id, send_date, subject, body, claimed_at, writers!inner(id, name, email, note, avatar, confirmed, unsubscribed_at)"
+        "id, writer_id, send_date, subject, body, claimed_at, generation_attempts, writers!inner(id, name, email, note, avatar, confirmed, unsubscribed_at)"
       )
       .lte("send_date", todayKolkata)
       .is("sent_at", null)
@@ -175,19 +179,49 @@ export async function GET(request: NextRequest) {
           totalLetters,
           previousLetters,
         });
-        subject = generated.subject;
-        body = generated.body;
 
-        const { error: saveTextError } = await supabase
-          .from("letters")
-          .update({ subject, body })
-          .eq("id", row.id);
+        const attempts = (row.generation_attempts ?? 0) + 1;
 
-        if (saveTextError) {
-          console.error(
-            `Failed to save generated text for letter ${row.id}:`,
-            saveTextError
+        if (generated.ok) {
+          subject = generated.subject;
+          body = generated.body;
+
+          const { error: saveTextError } = await supabase
+            .from("letters")
+            .update({ subject, body })
+            .eq("id", row.id);
+
+          if (saveTextError) {
+            console.error(
+              `Failed to save generated text for letter ${row.id}:`,
+              saveTextError
+            );
+          }
+        } else if (attempts <= 2) {
+          failedCount += 1;
+          console.warn(
+            `Gemini generation failed for letter ${row.id} (attempt ${attempts}/2); will retry next day.`
           );
+          await supabase
+            .from("letters")
+            .update({ generation_attempts: attempts, claimed_at: null })
+            .eq("id", row.id)
+            .is("sent_at", null);
+          continue;
+        } else {
+          const backup = buildBackupLetter({
+            name: writer.name,
+            note: writer.note,
+          });
+          subject = backup.subject;
+          body = backup.body;
+          console.warn(
+            `Using backup letter for letter ${row.id} after ${attempts - 1} failed days.`
+          );
+          await supabase
+            .from("letters")
+            .update({ subject, body, generation_attempts: attempts })
+            .eq("id", row.id);
         }
       }
 

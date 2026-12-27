@@ -8,6 +8,7 @@ import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { SignOutButton } from "@/components/SignOutButton";
 import { getAvatarSrc } from "@/lib/avatars";
 import { formatEmailDate } from "@/lib/email";
+import { stripLeadingDateLine } from "@/lib/gemini";
 import { loadAuthorizedLetter } from "@/lib/letter-access";
 
 export const metadata: Metadata = {
@@ -72,7 +73,9 @@ async function LetterContent({ params }: LetterPageProps) {
     );
   }
 
-  const lines = access.body ? access.body.split(/\r?\n/) : [];
+  const lines = access.body
+    ? stripLeadingDateLine(access.body).split(/\r?\n/)
+    : [];
   let lastNonEmptyIndex = -1;
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     if (lines[i].trim().length > 0) {

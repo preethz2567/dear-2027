@@ -8,6 +8,7 @@ const {
   mockReleaseClaim,
   mockCountRemaining,
   mockGenerateLetterForDelivery,
+  mockBuildBackupLetter,
   mockSendLetterEmail,
 } = vi.hoisted(() => ({
   mockQueryDueLetters: vi.fn(),
@@ -16,6 +17,7 @@ const {
   mockReleaseClaim: vi.fn(),
   mockCountRemaining: vi.fn(),
   mockGenerateLetterForDelivery: vi.fn(),
+  mockBuildBackupLetter: vi.fn(),
   mockSendLetterEmail: vi.fn(),
 }));
 
@@ -91,7 +93,7 @@ vi.mock("@/lib/supabase", () => ({
         if ("claimed_at" in values && values.claimed_at === null) {
           return {
             eq: (_col: string, id: string) => ({
-              is: () => mockReleaseClaim(id),
+              is: () => mockReleaseClaim(id, values),
             }),
           };
         }
@@ -105,6 +107,7 @@ vi.mock("@/lib/supabase", () => ({
 
 vi.mock("@/lib/gemini", () => ({
   generateLetterForDelivery: mockGenerateLetterForDelivery,
+  buildBackupLetter: mockBuildBackupLetter,
 }));
 
 vi.mock("@/lib/email", () => ({
@@ -180,6 +183,7 @@ describe("GET /api/cron/send-letters", () => {
     });
     mockClaimLetter.mockResolvedValue({ data: { id: "letter-1" }, error: null });
     mockGenerateLetterForDelivery.mockResolvedValue({
+      ok: true,
       subject: "Generated Subject",
       body: "Dear Alex,\n\nHello!\n\nWith love, your past self",
       source: "gemini",
@@ -263,6 +267,110 @@ describe("GET /api/cron/send-letters", () => {
     expect(json.sent).toBe(0);
     expect(json.failed).toBe(1);
     expect(json.remaining).toBe(1);
-    expect(mockReleaseClaim).toHaveBeenCalledWith("letter-fail");
+    expect(mockReleaseClaim).toHaveBeenCalledWith("letter-fail", {
+      claimed_at: null,
+    });
+  });
+
+  it("defers sending for 2 failed days when Gemini fails, then sends warm backup on day 3", async () => {
+    mockQueryDueLetters.mockResolvedValue({
+      data: [
+        {
+          id: "letter-retry",
+          writer_id: "writer-3",
+          send_date: "2027-01-01",
+          subject: null,
+          body: null,
+          claimed_at: null,
+          generation_attempts: 0,
+          writers: {
+            id: "writer-3",
+            name: "Priya",
+            email: "priya@example.com",
+            note: "Keep going",
+            confirmed: true,
+            unsubscribed_at: null,
+          },
+        },
+      ],
+      error: null,
+    });
+    mockClaimLetter.mockResolvedValue({
+      data: { id: "letter-retry" },
+      error: null,
+    });
+    mockGenerateLetterForDelivery.mockResolvedValue({ ok: false });
+    mockReleaseClaim.mockResolvedValue({ error: null });
+    mockCountRemaining.mockResolvedValue({ count: 1, error: null });
+
+    const req1 = new NextRequest(
+      "http://localhost:3000/api/cron/send-letters",
+      {
+        headers: { authorization: "Bearer super-secret-cron-token" },
+      }
+    );
+    const res1 = await GET(req1);
+    expect(res1.status).toBe(200);
+    const json1 = await res1.json();
+    expect(json1.sent).toBe(0);
+    expect(mockBuildBackupLetter).not.toHaveBeenCalled();
+    expect(mockSendLetterEmail).not.toHaveBeenCalled();
+    expect(mockReleaseClaim).toHaveBeenCalledWith("letter-retry", {
+      claimed_at: null,
+      generation_attempts: 1,
+    });
+
+    // Day 3 (generation_attempts: 2 -> attempt 3): uses backup letter and sends
+    vi.clearAllMocks();
+    mockQueryDueLetters.mockResolvedValue({
+      data: [
+        {
+          id: "letter-retry",
+          writer_id: "writer-3",
+          send_date: "2027-01-01",
+          subject: null,
+          body: null,
+          claimed_at: null,
+          generation_attempts: 2,
+          writers: {
+            id: "writer-3",
+            name: "Priya",
+            email: "priya@example.com",
+            note: "Keep going",
+            confirmed: true,
+            unsubscribed_at: null,
+          },
+        },
+      ],
+      error: null,
+    });
+    mockClaimLetter.mockResolvedValue({
+      data: { id: "letter-retry" },
+      error: null,
+    });
+    mockGenerateLetterForDelivery.mockResolvedValue({ ok: false });
+    mockBuildBackupLetter.mockReturnValue({
+      subject: "A little note from past you",
+      body: "Dear Priya,\n\nWarm backup.\n\nWith love,\nPriya",
+    });
+    mockUpdateLetter.mockResolvedValue({ error: null });
+    mockSendLetterEmail.mockResolvedValue({ ok: true, id: "resend-backup" });
+    mockCountRemaining.mockResolvedValue({ count: 0, error: null });
+
+    const req3 = new NextRequest(
+      "http://localhost:3000/api/cron/send-letters",
+      {
+        headers: { authorization: "Bearer super-secret-cron-token" },
+      }
+    );
+    const res3 = await GET(req3);
+    expect(res3.status).toBe(200);
+    const json3 = await res3.json();
+    expect(json3.sent).toBe(1);
+    expect(mockBuildBackupLetter).toHaveBeenCalledWith({
+      name: "Priya",
+      note: "Keep going",
+    });
+    expect(mockSendLetterEmail).toHaveBeenCalledTimes(1);
   });
 });

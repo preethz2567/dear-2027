@@ -29,6 +29,7 @@ import {
   generateLetterForDelivery,
   generatePreviewLetter,
   normalizeLetterBody,
+  stripLeadingDateLine,
 } from "@/lib/gemini";
 
 describe("detectBackupLanguage and buildBackupLetter", () => {
@@ -41,30 +42,31 @@ describe("detectBackupLanguage and buildBackupLetter", () => {
     expect(detectBackupLanguage("Bonjour mon ami")).toBe("english");
   });
 
-  it("builds backup letters in matching language and defaults unknown to English", () => {
-    expect(
-      buildBackupLetter({
-        name: "Karthik",
-        sendDate: "2027-02-01",
-        note: "machan romba work irukku",
-      }).body
-    ).toContain("nambikkai vai");
+  it("builds warm backup letters without dates, signed with writer name, in matching language", () => {
+    const tanglish = buildBackupLetter({
+      name: "Karthik",
+      note: "machan romba work irukku",
+    });
+    expect(tanglish.body).toContain("nambikkai vai");
+    expect(tanglish.body).toContain("Karthik");
+    expect(tanglish.subject).not.toMatch(/202\d/);
+    expect(tanglish.body).not.toMatch(/202\d-\d{2}-\d{2}/);
 
-    expect(
-      buildBackupLetter({
-        name: "Riya",
-        sendDate: "2027-02-01",
-        note: "yaar bahut tension hai",
-      }).body
-    ).toContain("Apna khayal rakhna");
+    const hinglish = buildBackupLetter({
+      name: "Riya",
+      note: "yaar bahut tension hai",
+    });
+    expect(hinglish.body).toContain("Apna khayal rakhna");
+    expect(hinglish.body).toContain("Riya");
+    expect(hinglish.subject).not.toMatch(/202\d/);
 
-    expect(
-      buildBackupLetter({
-        name: "Marie",
-        sendDate: "2027-02-01",
-        note: "Bonjour 2027",
-      }).body
-    ).toContain("there's still time");
+    const english = buildBackupLetter({
+      name: "Marie",
+      note: "Bonjour 2027",
+    });
+    expect(english.body).toContain("There's still plenty of time");
+    expect(english.body).toContain("With love,\nMarie");
+    expect(english.subject).not.toMatch(/202\d/);
   });
 });
 
@@ -182,7 +184,7 @@ describe("generateAllLetters and generatePreviewLetter", () => {
     }
   });
 
-  it("falls back to language-matched backup letter when Gemini fails at delivery time", async () => {
+  it("returns ok: false when Gemini fails at delivery time instead of immediate backup", async () => {
     mockGenerateContent.mockRejectedValue({ status: 400, message: "Bad request" });
 
     const delivery = await generateLetterForDelivery({
@@ -191,8 +193,19 @@ describe("generateAllLetters and generatePreviewLetter", () => {
       sendDate: "2027-03-01",
     });
 
-    expect(delivery.source).toBe("backup");
-    expect(delivery.body).toContain("Apna khayal rakhna");
+    expect(delivery).toEqual({ ok: false });
+  });
+
+  it("removes duplicate leading date lines via stripLeadingDateLine", () => {
+    expect(stripLeadingDateLine("27 December 2026\n\nDear Alex,\n\nHi!")).toBe(
+      "Dear Alex,\n\nHi!"
+    );
+    expect(stripLeadingDateLine("2027-01-05\nDear Alex,\n\nHi!")).toBe(
+      "Dear Alex,\n\nHi!"
+    );
+    expect(stripLeadingDateLine("05.01.2027\n\nDear Alex,\n\nHi!")).toBe(
+      "Dear Alex,\n\nHi!"
+    );
   });
 
   it("removes duplicate trailing sign-offs via normalizeLetterBody", () => {

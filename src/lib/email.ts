@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { getAvatarSrc, type AvatarFile } from "./avatars";
+import { stripLeadingDateLine } from "./gemini";
 import { buildUnsubscribeUrl, getSiteUrl } from "./unsubscribe";
 
 export const SENDER_EMAIL = "Dear 2027 <letters@mail.preethidurgaprasad.me>";
@@ -57,7 +58,8 @@ export function renderLetterEmail(params: {
     ? `${params.siteUrl}${getAvatarSrc(params.avatarFile)}`
     : null;
 
-  const blocks = params.body
+  const cleanedBody = stripLeadingDateLine(params.body);
+  const blocks = cleanedBody
     .split(/\r?\n\r?\n/)
     .map((block) => block.trim())
     .filter(Boolean);
@@ -112,11 +114,11 @@ export function renderLetterEmail(params: {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;">
       <tr>
         <td align="center" style="padding:20px 12px 36px 12px;background-color:#FFFFFF;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;border-collapse:collapse;">
             <!-- Gingham tape sitting flush on the card's top edge -->
             <tr>
-              <td align="center" style="padding:0;margin:0;line-height:0;font-size:0;">
-                <img src="${escapeHtml(tapeUrl)}" alt="Pale blue gingham tape" width="144" height="41" style="display:block;margin:0 auto;width:144px;height:auto;border:0;color:#23395D;font-size:12px;line-height:16px;font-weight:700;" />
+              <td align="center" style="padding:0;margin:0;line-height:0;font-size:0;mso-line-height-rule:exactly;">
+                <img src="${escapeHtml(tapeUrl)}" alt="Pale blue gingham tape" width="144" height="39" style="display:block;margin:0 auto;vertical-align:bottom;width:144px;height:auto;border:0;color:#23395D;font-size:12px;line-height:16px;font-weight:700;" />
               </td>
             </tr>
             <!-- Navy outline card with ivory letter paper -->
@@ -176,7 +178,7 @@ export function renderLetterEmail(params: {
     `Dear 2027 — ${formattedDate}`,
     params.subject,
     "",
-    params.body,
+    cleanedBody,
     "",
     `Open in Dear 2027: ${params.openUrl}`,
     "---",

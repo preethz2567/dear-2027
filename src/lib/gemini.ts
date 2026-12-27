@@ -57,8 +57,27 @@ export function detectBackupLanguage(note: string): BackupLanguage {
   return "english";
 }
 
+const LEADING_DATE_LINE =
+  /^(\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{2,4}|[A-Za-z]+\s+\d{1,2},?\s+\d{4}|\d{1,2}\s+[A-Za-z]+\s+\d{4})\.?$/;
+
+export function stripLeadingDateLine(body: string): string {
+  const lines = body.split(/\r?\n/);
+  while (lines.length > 0 && lines[0].trim() === "") {
+    lines.shift();
+  }
+  if (lines.length > 0 && LEADING_DATE_LINE.test(lines[0].trim())) {
+    lines.shift();
+    while (lines.length > 0 && lines[0].trim() === "") {
+      lines.shift();
+    }
+  }
+  return lines.join("\n");
+}
+
 export function normalizeLetterBody(body: string): string {
-  const lines = body.split(/\r?\n/).map((line) => line.trimEnd());
+  const lines = stripLeadingDateLine(body)
+    .split(/\r?\n/)
+    .map((line) => line.trimEnd());
 
   const nonEmptyIndices: number[] = [];
   for (let i = 0; i < lines.length; i += 1) {
@@ -487,81 +506,80 @@ export async function generatePreviewLetter(params: {
 
 export function buildBackupLetter(params: {
   name: string;
-  sendDate: string;
   note?: string;
 }): { subject: string; body: string } {
   const lang = params.note ? detectBackupLanguage(params.note) : "english";
 
   if (lang === "tanglish") {
     return {
-      subject: `Past self kitta irundhu chinna note (${params.sendDate})`,
+      subject: "Un past self kitta irundhu oru chinna note",
       body: [
-        params.sendDate,
-        "",
         `Hey ${params.name},`,
         "",
-        "Indha naal eppadi irukko, nee idhuvarai vandha vazhi romba mukkiyam. Sila naal slow-a irundhaalum parava illa, un mela nambikkai vai.",
+        "Indha naal eppadi irundhaalum paravala, nee idhuvarai vandha vazhi romba mukkiyam. Sila naal slow-a irundhaalum tension aagadha, un mela nambikkai vai.",
         "",
-        "With love, your past self",
+        "Konjam moochu vittu, unakku pidicha maari munnaadi po.",
+        "",
+        `Anbudan,\n${params.name}`,
       ].join("\n"),
     };
   }
 
   if (lang === "hinglish") {
     return {
-      subject: `Past self ki taraf se ek chhota note (${params.sendDate})`,
+      subject: "Tumhare past self ki taraf se ek chhota note",
       body: [
-        params.sendDate,
-        "",
         `Hey ${params.name},`,
         "",
-        "Aaj ka din jaisa bhi ho, tumne jitna safar tay kiya hai woh mayne rakhta hai. Apna khayal rakhna aur aage badhte rehna.",
+        "Aaj ka din jaisa bhi ho, tumne jitna safar tay kiya hai woh bahut mayne rakhta hai. Agar kabhi thoda slow lage toh bhi tension mat lena.",
         "",
-        "With love, your past self",
+        "Apna khayal rakhna aur aaram se aage badhte rehna.",
+        "",
+        `Pyaar se,\n${params.name}`,
       ].join("\n"),
     };
   }
 
   if (lang === "tamil") {
     return {
-      subject: `உன் கடந்த காலத்திலிருந்து ஒரு சிறிய கடிதம் (${params.sendDate})`,
+      subject: "உன் கடந்த காலத்திலிருந்து ஒரு அன்பான கடிதம்",
       body: [
-        params.sendDate,
-        "",
         `அன்புள்ள ${params.name},`,
         "",
-        "இன்று எப்படி இருந்தாலும், நீ இதுவரை வந்த தூரம் மிகவும் மதிப்பானது. உன் மீது நம்பிக்கை வைத்து மெதுவாக முன்னேறு.",
+        "இன்று எப்படி இருந்தாலும், நீ இதுவரை வந்த தூரம் மிகவும் மதிப்பானது. சில நாட்கள் மெதுவாக இருந்தாலும் கவலைப்படாதே.",
         "",
-        "அன்புடன், உன் கடந்த காலம்",
+        "உன் மீது நம்பிக்கை வைத்து அன்புடன் முன்னேறு.",
+        "",
+        `அன்புடன்,\n${params.name}`,
       ].join("\n"),
     };
   }
 
   if (lang === "hindi") {
     return {
-      subject: `तुम्हारे बीते कल से एक छोटा पत्र (${params.sendDate})`,
+      subject: "तुम्हारे बीते कल से एक प्यारा सा पत्र",
       body: [
-        params.sendDate,
-        "",
         `प्रिय ${params.name},`,
         "",
-        "आज का दिन जैसा भी हो, तुमने अब तक जो सफ़र तय किया है वह मायने रखता है। खुद पर भरोसा रखना।",
+        "आज का दिन जैसा भी हो, तुमने अब तक जो सफ़र तय किया है वह बहुत मायने रखता है। कभी धीमा लगे तो भी चिंता मत करना।",
         "",
-        "प्यार के साथ, तुम्हारा बीता कल",
+        "खुद पर भरोसा रखना और अपना ख्याल रखना।",
+        "",
+        `प्यार के साथ,\n${params.name}`,
       ].join("\n"),
     };
   }
 
   return {
-    subject: `A quick note from past you (${params.sendDate})`,
+    subject: "A warm note from past you",
     body: [
-      params.sendDate,
-      "",
       `Hey ${params.name},`,
       "",
-      "Hope today's treating you alright. Whatever you've ticked off or left for later, there's still time to pick up what matters to you.",
+      "Hope today's treating you gently. Whatever you've ticked off or left for later, the care you put into getting here still counts.",
       "",
-      "With love, your past self",
+      "There's still plenty of time to pick up what matters to you.",
+      "",
+      `With love,\n${params.name}`,
     ].join("\n"),
   };
 }
@@ -573,9 +591,13 @@ export async function generateLetterForDelivery(params: {
   letterNumber?: number;
   totalLetters?: number;
   previousLetters?: PreviousLetterContext[];
-}): Promise<{ subject: string; body: string; source: "distress" | "gemini" | "backup" }> {
+}): Promise<
+  | { ok: true; subject: string; body: string; source: "distress" | "gemini" }
+  | { ok: false }
+> {
   if (detectSeriousDistress(params.note)) {
     return {
+      ok: true,
       ...buildSupportMessage(params.name),
       source: "distress",
     };
@@ -584,18 +606,12 @@ export async function generateLetterForDelivery(params: {
   const aiResult = await generatePreviewLetter(params);
   if (aiResult.ok) {
     return {
+      ok: true,
       subject: aiResult.subject,
       body: aiResult.body,
       source: "gemini",
     };
   }
 
-  return {
-    ...buildBackupLetter({
-      name: params.name,
-      sendDate: params.sendDate,
-      note: params.note,
-    }),
-    source: "backup",
-  };
+  return { ok: false };
 }

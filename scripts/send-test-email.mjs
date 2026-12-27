@@ -68,10 +68,10 @@ const html = `<!DOCTYPE html>
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;">
       <tr>
         <td align="center" style="padding:20px 12px 36px 12px;background-color:#FFFFFF;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;border-collapse:collapse;">
             <tr>
-              <td align="center" style="padding:0;margin:0;line-height:0;font-size:0;">
-                <img src="${tapeUrl}" alt="Pale blue gingham tape" width="144" height="41" style="display:block;margin:0 auto;width:144px;height:auto;border:0;color:#23395D;font-size:12px;line-height:16px;font-weight:700;" />
+              <td align="center" style="padding:0;margin:0;line-height:0;font-size:0;mso-line-height-rule:exactly;">
+                <img src="${tapeUrl}" alt="Pale blue gingham tape" width="144" height="39" style="display:block;margin:0 auto;vertical-align:bottom;width:144px;height:auto;border:0;color:#23395D;font-size:12px;line-height:16px;font-weight:700;" />
               </td>
             </tr>
             <tr>

@@ -3,6 +3,7 @@
 import { useState, useSyncExternalStore } from "react";
 import Image from "next/image";
 import { getAvatarSrc, type AvatarFile } from "@/lib/avatars";
+import { stripLeadingDateLine } from "@/lib/gemini";
 
 interface EnvelopeRevealProps {
   writerId: string;
@@ -90,7 +91,7 @@ export function EnvelopeReveal({
     );
   }
 
-  const lines = body ? body.split(/\r?\n/) : [];
+  const lines = body ? stripLeadingDateLine(body).split(/\r?\n/) : [];
   let lastNonEmptyIndex = -1;
   for (let i = lines.length - 1; i >= 0; i -= 1) {
     if (lines[i].trim().length > 0) {
