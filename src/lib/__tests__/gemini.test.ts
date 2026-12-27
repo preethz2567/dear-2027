@@ -110,6 +110,38 @@ describe("generateAllLetters and generatePreviewLetter", () => {
       expect(result.letters).toHaveLength(2);
       expect(result.letters[0].sendDate).toBe("2027-01-05");
       expect(result.letters[1].subject).toBe("Checking in");
+      expect(result.model).toBe("gemini-3.8-flash");
+    }
+  });
+
+  it("retries gemini-3.8-flash on 503/429 before falling back to gemini-3.5-flash-lite in batch", async () => {
+    mockGenerateContent
+      .mockRejectedValueOnce({ status: 503, message: "Busy" })
+      .mockRejectedValueOnce({ status: 429, message: "Rate limit" })
+      .mockRejectedValueOnce({ status: 504, message: "Deadline" })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          letters: [
+            {
+              sendDate: "2027-01-05",
+              subject: "Start",
+              body: "2027-01-05\n\nHey Alex.\n\nAlex",
+            },
+          ],
+        }),
+      });
+
+    const result = await generateAllLetters({
+      name: "Alex",
+      note: "Keep going",
+      sendDates: ["2027-01-05"],
+    });
+
+    expect(mockGenerateContent).toHaveBeenCalledTimes(4);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.model).toBe("gemini-3.5-flash-lite");
     }
   });
 

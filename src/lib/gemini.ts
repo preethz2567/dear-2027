@@ -5,7 +5,10 @@ export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 const REQUEST_TIMEOUT_MS = 20000;
-const BATCH_TIMEOUT_MS = 35000;
+const BATCH_REQUEST_TIMEOUT_MS = 18000;
+const BATCH_TOTAL_BUDGET_MS = 45000;
+const BATCH_PRIMARY_RETRIES = 2; // 3 total attempts on gemini-3.8-flash
+const BATCH_RETRY_DELAY_MS = 1000;
 const FALLBACK_ERROR_MESSAGE =
   "We saved your note and schedule, but could not generate the preview letter right now.";
 
@@ -20,7 +23,12 @@ export interface GeneratedLetterItem {
 }
 
 export type BatchLettersResult =
-  | { ok: true; distress: boolean; letters: GeneratedLetterItem[] }
+  | {
+      ok: true;
+      distress: boolean;
+      letters: GeneratedLetterItem[];
+      model?: string;
+    }
   | { ok: false; error: string };
 
 export interface PreviousLetterContext {
@@ -166,13 +174,14 @@ async function requestBatchLetters(
   model: string,
   prompt: string,
   name: string,
-  sendDates: string[]
+  sendDates: string[],
+  timeoutMs: number
 ): Promise<BatchLettersResult> {
   const response = await ai.models.generateContent({
     model,
     contents: prompt,
     config: {
-      abortSignal: AbortSignal.timeout(BATCH_TIMEOUT_MS),
+      abortSignal: AbortSignal.timeout(timeoutMs),
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       responseMimeType: "application/json",
       responseSchema: {
@@ -244,7 +253,11 @@ async function requestBatchLetters(
     return { ok: false, error: FALLBACK_ERROR_MESSAGE };
   }
 
-  return { ok: true, distress: false, letters: mapped };
+  return { ok: true, distress: false, letters: mapped, model };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 export async function generateAllLetters(params: {
@@ -281,13 +294,13 @@ export async function generateAllLetters(params: {
 
   const ai = new GoogleGenAI({
     apiKey,
-    httpOptions: { timeout: BATCH_TIMEOUT_MS },
+    httpOptions: { timeout: BATCH_REQUEST_TIMEOUT_MS },
   });
 
   const prompt = [
     `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
     "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Use natural contractions and your own voice.",
-    "FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), with one short sign-off on its own line at the end.",
+    `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
     "",
     `Task: Write ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to []. Otherwise set `distress` to false.",
@@ -298,25 +311,38 @@ export async function generateAllLetters(params: {
     `Your note: ${params.note}`,
   ].join("\n");
 
-  for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
+  const batchStartedAt = Date.now();
+  let shouldFallback = false;
+
+  // Retry gemini-3.8-flash a few times within the Vercel time budget before falling back
+  for (let attempt = 0; attempt <= BATCH_PRIMARY_RETRIES; attempt += 1) {
+    const elapsedTotal = Date.now() - batchStartedAt;
+    const remainingBudget = BATCH_TOTAL_BUDGET_MS - elapsedTotal;
+    if (remainingBudget < 10_000) {
+      shouldFallback = true;
+      break;
+    }
+
+    const attemptTimeout = Math.min(BATCH_REQUEST_TIMEOUT_MS, remainingBudget);
     const startMs = Date.now();
     try {
       const result = await requestBatchLetters(
         ai,
-        model,
+        GEMINI_FLASH_MODEL,
         prompt,
         params.name,
-        params.sendDates
+        params.sendDates,
+        attemptTimeout
       );
       const elapsedMs = Date.now() - startMs;
       if (result.ok) {
         console.info(
-          `Gemini batch generated ${result.letters.length} letters (${model}) in ${elapsedMs}ms`
+          `Gemini batch generated ${result.letters.length} letters (${GEMINI_FLASH_MODEL}, attempt ${attempt + 1}) in ${elapsedMs}ms`
         );
         return result;
       }
       console.error(
-        `Gemini batch generation failed (${model}, ${elapsedMs}ms): empty or incomplete response.`
+        `Gemini batch generation failed (${GEMINI_FLASH_MODEL}, attempt ${attempt + 1}, ${elapsedMs}ms): empty or incomplete response.`
       );
       return result;
     } catch (err) {
@@ -324,11 +350,52 @@ export async function generateAllLetters(params: {
       const status = getErrorStatus(err);
       const message = err instanceof Error ? err.message : "Unknown error";
       console.error(
-        `Gemini batch generation failed (${model}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
+        `Gemini batch generation failed (${GEMINI_FLASH_MODEL}, attempt ${attempt + 1}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
       );
+
       if (!isTimeoutOrTransientError(err)) {
         return { ok: false, error: FALLBACK_ERROR_MESSAGE };
       }
+
+      if (attempt < BATCH_PRIMARY_RETRIES) {
+        await sleep(BATCH_RETRY_DELAY_MS);
+      } else {
+        shouldFallback = true;
+      }
+    }
+  }
+
+  if (shouldFallback) {
+    const remainingBudget = BATCH_TOTAL_BUDGET_MS - (Date.now() - batchStartedAt);
+    const fallbackTimeout = Math.max(10_000, Math.min(BATCH_REQUEST_TIMEOUT_MS, remainingBudget));
+    const startMs = Date.now();
+    try {
+      const fallbackResult = await requestBatchLetters(
+        ai,
+        GEMINI_FALLBACK_MODEL,
+        prompt,
+        params.name,
+        params.sendDates,
+        fallbackTimeout
+      );
+      const elapsedMs = Date.now() - startMs;
+      if (fallbackResult.ok) {
+        console.info(
+          `Gemini batch generated ${fallbackResult.letters.length} letters (${GEMINI_FALLBACK_MODEL}) in ${elapsedMs}ms`
+        );
+        return fallbackResult;
+      }
+      console.error(
+        `Gemini batch generation failed (${GEMINI_FALLBACK_MODEL}, ${elapsedMs}ms): empty or incomplete response.`
+      );
+      return fallbackResult;
+    } catch (err) {
+      const elapsedMs = Date.now() - startMs;
+      const status = getErrorStatus(err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error(
+        `Gemini batch generation failed (${GEMINI_FALLBACK_MODEL}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
+      );
     }
   }
 
@@ -377,7 +444,7 @@ export async function generatePreviewLetter(params: {
   const prompt = [
     `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
     "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way.",
-    "FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), with one short sign-off on its own line at the end.",
+    `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
     "",
     `Task: Write letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and leave `subject` and `body` empty.",
