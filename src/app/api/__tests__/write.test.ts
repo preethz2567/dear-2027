@@ -20,6 +20,14 @@ const {
   mockLettersUpdate: vi.fn(),
 }));
 
+vi.mock("next/server", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("next/server")>();
+  return {
+    ...actual,
+    after: vi.fn(),
+  };
+});
+
 vi.mock("@/lib/supabase/server", () => ({
   createSupabaseServerClient: vi.fn(async () => ({
     auth: {
@@ -36,6 +44,7 @@ vi.mock("@/lib/supabase", () => ({
 
 vi.mock("@/lib/gemini", () => ({
   generatePreviewLetter: mockGeneratePreviewLetter,
+  generateAllLetters: vi.fn().mockResolvedValue({ ok: true, distress: false, letters: [] }),
 }));
 
 import { POST } from "@/app/api/write/route";

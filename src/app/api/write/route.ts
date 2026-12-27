@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { generatePreviewLetter } from "@/lib/gemini";
+import { after, NextResponse } from "next/server";
+import { generateAllLetters, generatePreviewLetter } from "@/lib/gemini";
 import { scheduleDatesThrough2027 } from "@/lib/schedule";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -156,6 +156,9 @@ export async function POST(request: Request) {
       name,
       note,
       sendDate: firstLetter.send_date,
+      letterNumber: 1,
+      totalLetters: insertedLetters.length,
+      previousLetters: [],
     });
 
     if (preview.ok) {
@@ -170,6 +173,37 @@ export async function POST(request: Request) {
       if (updateLetterError) {
         console.error("Supabase preview letter update error:", updateLetterError);
       }
+    }
+
+    const remainingLetters = insertedLetters.slice(1);
+    if (remainingLetters.length > 0) {
+      after(async () => {
+        try {
+          const batch = await generateAllLetters({
+            name,
+            note,
+            sendDates: remainingLetters.map((l) => l.send_date),
+          });
+          if (!batch.ok) return;
+
+          const byDate = new Map(
+            batch.letters.map((item) => [item.sendDate, item])
+          );
+          const bgSupabase = getSupabaseServerClient();
+
+          for (const row of remainingLetters) {
+            const item = byDate.get(row.send_date);
+            if (!item) continue;
+            await bgSupabase
+              .from("letters")
+              .update({ subject: item.subject, body: item.body })
+              .eq("id", row.id)
+              .is("subject", null);
+          }
+        } catch (bgErr) {
+          console.error("Background letter batch generation error:", bgErr);
+        }
+      });
     }
 
     return NextResponse.json(

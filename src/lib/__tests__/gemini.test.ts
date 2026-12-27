@@ -1,0 +1,173 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockGenerateContent } = vi.hoisted(() => ({
+  mockGenerateContent: vi.fn(),
+}));
+
+vi.mock("@google/genai", () => {
+  class MockGoogleGenAI {
+    models = {
+      generateContent: mockGenerateContent,
+    };
+  }
+  return {
+    GoogleGenAI: MockGoogleGenAI,
+    ThinkingLevel: { LOW: "LOW" },
+    Type: {
+      OBJECT: "OBJECT",
+      STRING: "STRING",
+      BOOLEAN: "BOOLEAN",
+      ARRAY: "ARRAY",
+    },
+  };
+});
+
+import {
+  buildBackupLetter,
+  detectBackupLanguage,
+  generateAllLetters,
+  generateLetterForDelivery,
+  generatePreviewLetter,
+  normalizeLetterBody,
+} from "@/lib/gemini";
+
+describe("detectBackupLanguage and buildBackupLetter", () => {
+  it("detects English, Tanglish, Hinglish, Tamil, and Hindi, falling back to English", () => {
+    expect(detectBackupLanguage("Just keep shipping in 2027.")).toBe("english");
+    expect(detectBackupLanguage("Machan romba nalla iru da")).toBe("tanglish");
+    expect(detectBackupLanguage("Yaar bahut kaam hai, thoda rest karna")).toBe("hinglish");
+    expect(detectBackupLanguage("இந்த வருடம் நன்றாக இருக்கட்டும்")).toBe("tamil");
+    expect(detectBackupLanguage("इस साल अपना ध्यान रखना")).toBe("hindi");
+    expect(detectBackupLanguage("Bonjour mon ami")).toBe("english");
+  });
+
+  it("builds backup letters in matching language and defaults unknown to English", () => {
+    expect(
+      buildBackupLetter({
+        name: "Karthik",
+        sendDate: "2027-02-01",
+        note: "machan romba work irukku",
+      }).body
+    ).toContain("nambikkai vai");
+
+    expect(
+      buildBackupLetter({
+        name: "Riya",
+        sendDate: "2027-02-01",
+        note: "yaar bahut tension hai",
+      }).body
+    ).toContain("Apna khayal rakhna");
+
+    expect(
+      buildBackupLetter({
+        name: "Marie",
+        sendDate: "2027-02-01",
+        note: "Bonjour 2027",
+      }).body
+    ).toContain("there's still time");
+  });
+});
+
+describe("generateAllLetters and generatePreviewLetter", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.stubEnv("GEMINI_API_KEY", "test-gemini-key");
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it("generates all letters in one Gemini call and maps them to sendDates", async () => {
+    mockGenerateContent.mockResolvedValue({
+      text: JSON.stringify({
+        distress: false,
+        letters: [
+          {
+            sendDate: "2027-01-05",
+            subject: "Fresh start",
+            body: "2027-01-05\n\nHey Alex, let's build.\n\nAlex",
+          },
+          {
+            sendDate: "2027-02-05",
+            subject: "Checking in",
+            body: "2027-02-05\n\nHey Alex, still at it?\n\nAlex",
+          },
+        ],
+      }),
+    });
+
+    const result = await generateAllLetters({
+      name: "Alex",
+      note: "Finish my project and call mom.",
+      sendDates: ["2027-01-05", "2027-02-05"],
+    });
+
+    expect(mockGenerateContent).toHaveBeenCalledTimes(1);
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.distress).toBe(false);
+      expect(result.letters).toHaveLength(2);
+      expect(result.letters[0].sendDate).toBe("2027-01-05");
+      expect(result.letters[1].subject).toBe("Checking in");
+    }
+  });
+
+  it("returns support message for all dates when distress is detected upfront", async () => {
+    const result = await generateAllLetters({
+      name: "Alex",
+      note: "I want to die",
+      sendDates: ["2027-01-05", "2027-02-05"],
+    });
+
+    expect(mockGenerateContent).not.toHaveBeenCalled();
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.distress).toBe(true);
+      expect(result.letters[0].body).toContain("14416");
+    }
+  });
+
+  it("returns support message when Gemini flags distress=true in another language", async () => {
+    mockGenerateContent.mockResolvedValue({
+      text: JSON.stringify({
+        distress: true,
+        subject: "",
+        body: "",
+      }),
+    });
+
+    const result = await generatePreviewLetter({
+      name: "Ken",
+      note: "もう生きたくない",
+      sendDate: "2027-01-15",
+    });
+
+    expect(result.ok).toBe(true);
+    if (result.ok) {
+      expect(result.body).toContain("14416");
+      expect(result.body).toContain("https://findahelpline.com");
+    }
+  });
+
+  it("falls back to language-matched backup letter when Gemini fails at delivery time", async () => {
+    mockGenerateContent.mockRejectedValue({ status: 400, message: "Bad request" });
+
+    const delivery = await generateLetterForDelivery({
+      name: "Asha",
+      note: "yaar 2027 mein thoda sukoon chahiye",
+      sendDate: "2027-03-01",
+    });
+
+    expect(delivery.source).toBe("backup");
+    expect(delivery.body).toContain("Apna khayal rakhna");
+  });
+
+  it("removes duplicate trailing sign-offs via normalizeLetterBody", () => {
+    const raw =
+      "05.01.2027\n\nDear Alex,\n\nHope January started gently.\n\nWarmly,\nWith love, your past self";
+    const cleaned = normalizeLetterBody(raw);
+    expect(cleaned).not.toContain("Warmly,");
+    expect(cleaned).toContain("With love, your past self");
+  });
+});

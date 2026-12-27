@@ -13,9 +13,17 @@ interface EnvelopeRevealProps {
   avatarFile: AvatarFile | null;
 }
 
-function isHandwrittenLine(line: string): boolean {
+function isHandwrittenLine(
+  line: string,
+  index: number,
+  lastNonEmptyIndex: number
+): boolean {
   const trimmed = line.trim().toLowerCase();
-  return trimmed.startsWith("dear ") || trimmed.startsWith("with love");
+  return (
+    index === lastNonEmptyIndex ||
+    trimmed.startsWith("dear ") ||
+    trimmed.startsWith("with love")
+  );
 }
 
 function subscribeToStorage(callback: () => void) {
@@ -83,6 +91,13 @@ export function EnvelopeReveal({
   }
 
   const lines = body ? body.split(/\r?\n/) : [];
+  let lastNonEmptyIndex = -1;
+  for (let i = lines.length - 1; i >= 0; i -= 1) {
+    if (lines[i].trim().length > 0) {
+      lastNonEmptyIndex = i;
+      break;
+    }
+  }
 
   return (
     <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-10 pt-8 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
@@ -116,7 +131,7 @@ export function EnvelopeReveal({
               if (!trimmed) {
                 return <div key={index} className="h-2" aria-hidden="true" />;
               }
-              if (isHandwrittenLine(trimmed)) {
+              if (isHandwrittenLine(trimmed, index, lastNonEmptyIndex)) {
                 return (
                   <p
                     key={index}

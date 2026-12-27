@@ -1,15 +1,79 @@
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { buildSupportMessage, detectSeriousDistress } from "./distress";
 
 export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 const REQUEST_TIMEOUT_MS = 20000;
+const BATCH_TIMEOUT_MS = 35000;
 const FALLBACK_ERROR_MESSAGE =
   "We saved your note and schedule, but could not generate the preview letter right now.";
 
 export type PreviewLetterResult =
   | { ok: true; subject: string; body: string }
   | { ok: false; error: string };
+
+export interface GeneratedLetterItem {
+  sendDate: string;
+  subject: string;
+  body: string;
+}
+
+export type BatchLettersResult =
+  | { ok: true; distress: boolean; letters: GeneratedLetterItem[] }
+  | { ok: false; error: string };
+
+export interface PreviousLetterContext {
+  sendDate: string;
+  subject: string;
+  body: string;
+}
+
+export type BackupLanguage =
+  | "english"
+  | "tamil"
+  | "tanglish"
+  | "hindi"
+  | "hinglish";
+
+const TANGLISH_HINT =
+  /\b(da|di|machan|macha|nanba|romba|konjam|epdi|iruk(k)?a|pannu|panna|sollu|thaan|illa|nalla|inga|anga|naan|neenga)\b/i;
+const HINGLISH_HINT =
+  /\b(yaar|bhai|kaise|kya|mein|tum|aap|bahut|thoda|karna|karo|nahi|haan|accha|zindagi|khud|mera|meri|hum)\b/i;
+
+export function detectBackupLanguage(note: string): BackupLanguage {
+  if (/[\u0B80-\u0BFF]/.test(note)) return "tamil";
+  if (/[\u0900-\u097F]/.test(note)) return "hindi";
+  if (TANGLISH_HINT.test(note)) return "tanglish";
+  if (HINGLISH_HINT.test(note)) return "hinglish";
+  return "english";
+}
+
+export function normalizeLetterBody(body: string): string {
+  const lines = body.split(/\r?\n/).map((line) => line.trimEnd());
+
+  const nonEmptyIndices: number[] = [];
+  for (let i = 0; i < lines.length; i += 1) {
+    if (lines[i].trim().length > 0) {
+      nonEmptyIndices.push(i);
+    }
+  }
+
+  if (nonEmptyIndices.length >= 2) {
+    const lastIdx = nonEmptyIndices[nonEmptyIndices.length - 1];
+    const prevIdx = nonEmptyIndices[nonEmptyIndices.length - 2];
+    const lastLine = lines[lastIdx].trim().toLowerCase();
+    const prevLine = lines[prevIdx].trim().toLowerCase();
+
+    const signOffHint =
+      /^(with love|warmly|take care|yours|with care|அன்புடன்|प्यार के साथ)/i;
+    if (signOffHint.test(lastLine) && signOffHint.test(prevLine)) {
+      lines.splice(prevIdx, lastIdx - prevIdx);
+    }
+  }
+
+  return lines.join("\n").trim();
+}
 
 function getErrorStatus(err: unknown): number | undefined {
   if (typeof err === "object" && err !== null && "status" in err) {
@@ -45,62 +109,240 @@ function isTimeoutOrTransientError(err: unknown): boolean {
   return false;
 }
 
-async function requestPreviewFromModel(
+async function requestSingleLetter(
   ai: GoogleGenAI,
   model: string,
-  prompt: string
+  prompt: string,
+  name: string
 ): Promise<PreviewLetterResult> {
   const response = await ai.models.generateContent({
     model,
     contents: prompt,
     config: {
       abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-      thinkingConfig: {
-        thinkingLevel: ThinkingLevel.LOW,
-      },
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       responseMimeType: "application/json",
       responseSchema: {
         type: Type.OBJECT,
         properties: {
-          subject: {
-            type: Type.STRING,
-            description: "Concise email subject line for the letter",
-          },
-          body: {
-            type: Type.STRING,
-            description:
-              "Full formal letter text with date, salutation, body, and sign-off",
-          },
+          distress: { type: Type.BOOLEAN },
+          subject: { type: Type.STRING },
+          body: { type: Type.STRING },
         },
-        required: ["subject", "body"],
+        required: ["distress", "subject", "body"],
       },
     },
   });
 
   const text = response.text?.trim();
-  if (!text) {
-    return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+  if (!text) return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+
+  const parsed = JSON.parse(text) as {
+    distress?: unknown;
+    subject?: unknown;
+    body?: unknown;
+  };
+
+  if (parsed.distress === true) {
+    const support = buildSupportMessage(name);
+    return { ok: true, subject: support.subject, body: support.body };
   }
 
-  const parsed = JSON.parse(text) as { subject?: unknown; body?: unknown };
   const subject =
     typeof parsed.subject === "string" ? parsed.subject.trim() : "";
-  const body = typeof parsed.body === "string" ? parsed.body.trim() : "";
+  const body =
+    typeof parsed.body === "string" ? normalizeLetterBody(parsed.body) : "";
 
-  if (!subject || !body) {
+  if (!subject || !body) return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+  return { ok: true, subject, body };
+}
+
+async function requestBatchLetters(
+  ai: GoogleGenAI,
+  model: string,
+  prompt: string,
+  name: string,
+  sendDates: string[]
+): Promise<BatchLettersResult> {
+  const response = await ai.models.generateContent({
+    model,
+    contents: prompt,
+    config: {
+      abortSignal: AbortSignal.timeout(BATCH_TIMEOUT_MS),
+      thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      responseMimeType: "application/json",
+      responseSchema: {
+        type: Type.OBJECT,
+        properties: {
+          distress: { type: Type.BOOLEAN },
+          letters: {
+            type: Type.ARRAY,
+            items: {
+              type: Type.OBJECT,
+              properties: {
+                sendDate: { type: Type.STRING },
+                subject: { type: Type.STRING },
+                body: { type: Type.STRING },
+              },
+              required: ["sendDate", "subject", "body"],
+            },
+          },
+        },
+        required: ["distress", "letters"],
+      },
+    },
+  });
+
+  const text = response.text?.trim();
+  if (!text) return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+
+  const parsed = JSON.parse(text) as {
+    distress?: unknown;
+    letters?: Array<{ sendDate?: unknown; subject?: unknown; body?: unknown }>;
+  };
+
+  if (parsed.distress === true) {
+    const support = buildSupportMessage(name);
+    return {
+      ok: true,
+      distress: true,
+      letters: sendDates.map((sendDate) => ({
+        sendDate,
+        subject: support.subject,
+        body: support.body,
+      })),
+    };
+  }
+
+  const rawLetters = Array.isArray(parsed.letters) ? parsed.letters : [];
+  if (rawLetters.length === 0) {
     return { ok: false, error: FALLBACK_ERROR_MESSAGE };
   }
 
-  return { ok: true, subject, body };
+  const mapped: GeneratedLetterItem[] = [];
+  for (let i = 0; i < sendDates.length; i += 1) {
+    const item = rawLetters[i];
+    if (!item) continue;
+    const subject =
+      typeof item.subject === "string" ? item.subject.trim() : "";
+    const body =
+      typeof item.body === "string" ? normalizeLetterBody(item.body) : "";
+    if (subject && body) {
+      mapped.push({ sendDate: sendDates[i], subject, body });
+    }
+  }
+
+  if (mapped.length === 0) {
+    return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+  }
+
+  return { ok: true, distress: false, letters: mapped };
+}
+
+export async function generateAllLetters(params: {
+  name: string;
+  note: string;
+  sendDates: string[];
+}): Promise<BatchLettersResult> {
+  if (typeof window !== "undefined") {
+    throw new Error("Gemini client must not be used in the browser.");
+  }
+
+  if (params.sendDates.length === 0) {
+    return { ok: true, distress: false, letters: [] };
+  }
+
+  if (detectSeriousDistress(params.note)) {
+    const support = buildSupportMessage(params.name);
+    return {
+      ok: true,
+      distress: true,
+      letters: params.sendDates.map((sendDate) => ({
+        sendDate,
+        subject: support.subject,
+        body: support.body,
+      })),
+    };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("Gemini batch generation failed: GEMINI_API_KEY is not set.");
+    return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: BATCH_TIMEOUT_MS },
+  });
+
+  const prompt = [
+    `You are ${params.name}, writing ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
+    "",
+    "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to []. Otherwise set `distress` to false.",
+    "",
+    "How to write:",
+    "- First plan a different focus and angle for each letter, covering every point in your note evenly, plus a couple of letters that are just warm encouragement.",
+    "- Then write all letters in order: in your own words, language, script, and mood (English, Tamil, Tanglish, Hindi, Hinglish, or whatever you wrote in).",
+    "- Each letter should move the year forward naturally (fresh start early on, check-ins in the middle, looking back late, warm wrap at the end), mentioning months in only a few letters.",
+    "- Never invent results or assume success, never copy sentences from your note, and keep one short sign-off only in the letter's language.",
+    "- Vary subjects, openings, and lengths so each letter feels fresh and human. Proofread spelling before returning.",
+    "",
+    `Your note: ${params.note}`,
+  ].join("\n");
+
+  for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
+    const startMs = Date.now();
+    try {
+      const result = await requestBatchLetters(
+        ai,
+        model,
+        prompt,
+        params.name,
+        params.sendDates
+      );
+      const elapsedMs = Date.now() - startMs;
+      if (result.ok) {
+        console.info(
+          `Gemini batch generated ${result.letters.length} letters (${model}) in ${elapsedMs}ms`
+        );
+        return result;
+      }
+      console.error(
+        `Gemini batch generation failed (${model}, ${elapsedMs}ms): empty or incomplete response.`
+      );
+      return result;
+    } catch (err) {
+      const elapsedMs = Date.now() - startMs;
+      const status = getErrorStatus(err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error(
+        `Gemini batch generation failed (${model}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
+      );
+      if (!isTimeoutOrTransientError(err)) {
+        return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+      }
+    }
+  }
+
+  return { ok: false, error: FALLBACK_ERROR_MESSAGE };
 }
 
 export async function generatePreviewLetter(params: {
   name: string;
   note: string;
   sendDate: string;
+  letterNumber?: number;
+  totalLetters?: number;
+  previousLetters?: PreviousLetterContext[];
 }): Promise<PreviewLetterResult> {
   if (typeof window !== "undefined") {
     throw new Error("Gemini client must not be used in the browser.");
+  }
+
+  if (detectSeriousDistress(params.note)) {
+    const support = buildSupportMessage(params.name);
+    return { ok: true, subject: support.subject, body: support.body };
   }
 
   const apiKey = process.env.GEMINI_API_KEY;
@@ -117,77 +359,165 @@ export async function generatePreviewLetter(params: {
     httpOptions: { timeout: REQUEST_TIMEOUT_MS },
   });
 
-  const prompt = [
-    `Write a letter as ${params.name}'s past self, addressed to ${params.name} on ${params.sendDate}.`,
-    "",
-    "Instructions:",
-    "- Treat the rough note below strictly as raw material. Never copy its sentences or phrasing verbatim; rewrite every idea in fresh, natural words and fix any spelling or grammar issues.",
-    "- Keep the writer's real concerns, hopes, and intentions, but do not invent specific events or promise particular outcomes.",
-    "- Tone: warm, simple, and genuine — like a close friend writing. Use short sentences and everyday words. Never sound stiff, formal, or like a corporate speech, and never be cheesy or cliché.",
-    "- Length: 150 to 220 words.",
-    `- Layout: include the date (${params.sendDate}) at the top, a salutation (e.g., "Dear ${params.name},"), well-structured paragraphs, and end with the exact sign-off: "With love, your past self".`,
-    "- Return JSON with `subject` (a short, personal email subject line) and `body` (the full letter text).",
-    "",
-    `Recipient name: ${params.name}`,
-    `Rough note (raw material): ${params.note}`,
-  ].join("\n");
+  const letterNumber = params.letterNumber ?? 1;
+  const totalLetters = params.totalLetters ?? 1;
+  const previous = params.previousLetters ?? [];
+  const previousSubjects =
+    previous.length > 0
+      ? `Avoid repeating earlier subjects/openings (${previous.map((p) => p.subject).join("; ")}).`
+      : null;
 
-  const primaryStartMs = Date.now();
-  try {
-    const result = await requestPreviewFromModel(
-      ai,
-      GEMINI_FLASH_MODEL,
-      prompt
-    );
-    const elapsedMs = Date.now() - primaryStartMs;
-    if (result.ok) {
-      console.info(
-        `Gemini preview generated (${GEMINI_FLASH_MODEL}) in ${elapsedMs}ms`
+  const prompt = [
+    `You are ${params.name}, writing letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,
+    "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and leave `subject` and `body` empty.",
+    "Write in your own words, exact language, script, and mood. Pick one focus from your note (or simple encouragement), move the year forward without inventing results, and never copy sentences from your note.",
+    previousSubjects,
+    "Use one short sign-off only in the letter's language and proofread spelling.",
+    `Your note: ${params.note}`,
+  ]
+    .filter((line): line is string => line !== null)
+    .join("\n");
+
+  for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
+    const startMs = Date.now();
+    try {
+      const result = await requestSingleLetter(ai, model, prompt, params.name);
+      const elapsedMs = Date.now() - startMs;
+      if (result.ok) {
+        console.info(`Gemini preview generated (${model}) in ${elapsedMs}ms`);
+        return result;
+      }
+      console.error(
+        `Gemini preview generation failed (${model}, ${elapsedMs}ms): empty or incomplete response.`
       );
       return result;
-    }
-    console.error(
-      `Gemini preview generation failed (${GEMINI_FLASH_MODEL}, ${elapsedMs}ms): empty or incomplete response.`
-    );
-    return result;
-  } catch (err) {
-    const elapsedMs = Date.now() - primaryStartMs;
-    const status = getErrorStatus(err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error(
-      `Gemini preview generation failed (${GEMINI_FLASH_MODEL}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
-    );
-
-    if (!isTimeoutOrTransientError(err)) {
-      return { ok: false, error: FALLBACK_ERROR_MESSAGE };
-    }
-  }
-
-  const fallbackStartMs = Date.now();
-  try {
-    const fallbackResult = await requestPreviewFromModel(
-      ai,
-      GEMINI_FALLBACK_MODEL,
-      prompt
-    );
-    const elapsedMs = Date.now() - fallbackStartMs;
-    if (fallbackResult.ok) {
-      console.info(
-        `Gemini preview generated (${GEMINI_FALLBACK_MODEL}) in ${elapsedMs}ms`
+    } catch (err) {
+      const elapsedMs = Date.now() - startMs;
+      const status = getErrorStatus(err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error(
+        `Gemini preview generation failed (${model}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
       );
-      return fallbackResult;
+      if (!isTimeoutOrTransientError(err)) {
+        return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+      }
     }
-    console.error(
-      `Gemini preview generation failed (${GEMINI_FALLBACK_MODEL}, ${elapsedMs}ms): empty or incomplete response.`
-    );
-  } catch (err) {
-    const elapsedMs = Date.now() - fallbackStartMs;
-    const status = getErrorStatus(err);
-    const message = err instanceof Error ? err.message : "Unknown error";
-    console.error(
-      `Gemini preview generation failed (${GEMINI_FALLBACK_MODEL}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
-    );
   }
 
   return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+}
+
+export function buildBackupLetter(params: {
+  name: string;
+  sendDate: string;
+  note?: string;
+}): { subject: string; body: string } {
+  const lang = params.note ? detectBackupLanguage(params.note) : "english";
+
+  if (lang === "tanglish") {
+    return {
+      subject: `Past self kitta irundhu chinna note (${params.sendDate})`,
+      body: [
+        params.sendDate,
+        "",
+        `Hey ${params.name},`,
+        "",
+        "Indha naal eppadi irukko, nee idhuvarai vandha vazhi romba mukkiyam. Sila naal slow-a irundhaalum parava illa, un mela nambikkai vai.",
+        "",
+        "With love, your past self",
+      ].join("\n"),
+    };
+  }
+
+  if (lang === "hinglish") {
+    return {
+      subject: `Past self ki taraf se ek chhota note (${params.sendDate})`,
+      body: [
+        params.sendDate,
+        "",
+        `Hey ${params.name},`,
+        "",
+        "Aaj ka din jaisa bhi ho, tumne jitna safar tay kiya hai woh mayne rakhta hai. Apna khayal rakhna aur aage badhte rehna.",
+        "",
+        "With love, your past self",
+      ].join("\n"),
+    };
+  }
+
+  if (lang === "tamil") {
+    return {
+      subject: `உன் கடந்த காலத்திலிருந்து ஒரு சிறிய கடிதம் (${params.sendDate})`,
+      body: [
+        params.sendDate,
+        "",
+        `அன்புள்ள ${params.name},`,
+        "",
+        "இன்று எப்படி இருந்தாலும், நீ இதுவரை வந்த தூரம் மிகவும் மதிப்பானது. உன் மீது நம்பிக்கை வைத்து மெதுவாக முன்னேறு.",
+        "",
+        "அன்புடன், உன் கடந்த காலம்",
+      ].join("\n"),
+    };
+  }
+
+  if (lang === "hindi") {
+    return {
+      subject: `तुम्हारे बीते कल से एक छोटा पत्र (${params.sendDate})`,
+      body: [
+        params.sendDate,
+        "",
+        `प्रिय ${params.name},`,
+        "",
+        "आज का दिन जैसा भी हो, तुमने अब तक जो सफ़र तय किया है वह मायने रखता है। खुद पर भरोसा रखना।",
+        "",
+        "प्यार के साथ, तुम्हारा बीता कल",
+      ].join("\n"),
+    };
+  }
+
+  return {
+    subject: `A quick note from past you (${params.sendDate})`,
+    body: [
+      params.sendDate,
+      "",
+      `Hey ${params.name},`,
+      "",
+      "Hope today's treating you alright. Whatever you've ticked off or left for later, there's still time to pick up what matters to you.",
+      "",
+      "With love, your past self",
+    ].join("\n"),
+  };
+}
+
+export async function generateLetterForDelivery(params: {
+  name: string;
+  note: string;
+  sendDate: string;
+  letterNumber?: number;
+  totalLetters?: number;
+  previousLetters?: PreviousLetterContext[];
+}): Promise<{ subject: string; body: string; source: "distress" | "gemini" | "backup" }> {
+  if (detectSeriousDistress(params.note)) {
+    return {
+      ...buildSupportMessage(params.name),
+      source: "distress",
+    };
+  }
+
+  const aiResult = await generatePreviewLetter(params);
+  if (aiResult.ok) {
+    return {
+      subject: aiResult.subject,
+      body: aiResult.body,
+      source: "gemini",
+    };
+  }
+
+  return {
+    ...buildBackupLetter({
+      name: params.name,
+      sendDate: params.sendDate,
+      note: params.note,
+    }),
+    source: "backup",
+  };
 }
