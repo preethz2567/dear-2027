@@ -5,7 +5,7 @@ import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { validateWriteInput } from "@/lib/validation";
 
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export async function POST(request: Request) {
   const supabaseAuth = await createSupabaseServerClient();
