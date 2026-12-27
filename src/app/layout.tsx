@@ -15,7 +15,7 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: "Dear 2027 — Letters to My Future Self",
+  title: "Dear 2027 | Letters to future you",
   description:
     "Write a rough note and receive AI-written letters to your future self through 2027.",
 };

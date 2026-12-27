@@ -1,9 +1,14 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { connection } from "next/server";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
 import { UnsubscribeActions } from "@/components/UnsubscribeActions";
 import { verifyUnsubscribeToken } from "@/lib/unsubscribe";
+
+export const metadata: Metadata = {
+  title: "Manage your letters | Dear 2027",
+};
 
 interface UnsubscribePageProps {
   searchParams: Promise<{ token?: string }>;

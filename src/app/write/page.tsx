@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -6,6 +7,10 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { WriteForm } from "@/components/WriteForm";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Write your letter | Dear 2027",
+};
 
 async function WriteContent() {
   await connection();

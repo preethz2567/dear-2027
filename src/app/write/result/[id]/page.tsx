@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -9,6 +10,10 @@ import { SignOutButton } from "@/components/SignOutButton";
 import { parseStoredAvatar } from "@/lib/avatars";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Your letters | Dear 2027",
+};
 
 interface ResultPageProps {
   params: Promise<{ id: string }>;
