@@ -46,10 +46,20 @@ export function verifyUnsubscribeToken(token: string): string | null {
   return crypto.timingSafeEqual(providedBuf, expectedBuf) ? writerId : null;
 }
 
+export const PRODUCTION_SITE_URL = "https://dearme.preethidurgaprasad.me";
+
+export function getSiteUrl(): string {
+  const configured = process.env.SITE_URL?.trim();
+  if (configured) {
+    return configured.replace(/\/+$/, "");
+  }
+  return process.env.NODE_ENV === "production"
+    ? PRODUCTION_SITE_URL
+    : "http://localhost:3000";
+}
+
 export function buildUnsubscribeUrl(writerId: string): string {
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
-  ).replace(/\/+$/, "");
+  const baseUrl = getSiteUrl();
   const token = createUnsubscribeToken(writerId);
   return `${baseUrl}/unsubscribe?token=${encodeURIComponent(token)}`;
 }

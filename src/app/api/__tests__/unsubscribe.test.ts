@@ -20,7 +20,10 @@ vi.mock("@/lib/supabase", () => ({
 
 import { POST } from "@/app/api/unsubscribe/route";
 import {
+  buildUnsubscribeUrl,
   createUnsubscribeToken,
+  getSiteUrl,
+  PRODUCTION_SITE_URL,
   verifyUnsubscribeToken,
 } from "@/lib/unsubscribe";
 
@@ -82,5 +85,20 @@ describe("unsubscribe tokens and POST /api/unsubscribe", () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({ status: "deleted" });
     expect(mockDeleteEq).toHaveBeenCalledWith("id", writerId);
+  });
+
+  it("uses SITE_URL for email links and never falls back to localhost in production", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("SITE_URL", "");
+    expect(getSiteUrl()).toBe(PRODUCTION_SITE_URL);
+    expect(buildUnsubscribeUrl(writerId)).toMatch(
+      /^https:\/\/dearme\.preethidurgaprasad\.me\/unsubscribe\?token=/
+    );
+
+    vi.stubEnv("SITE_URL", "https://custom.example.com/");
+    expect(getSiteUrl()).toBe("https://custom.example.com");
+    expect(buildUnsubscribeUrl(writerId)).toMatch(
+      /^https:\/\/custom\.example\.com\/unsubscribe\?token=/
+    );
   });
 });

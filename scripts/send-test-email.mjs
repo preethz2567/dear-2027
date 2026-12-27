@@ -24,8 +24,8 @@ if (!apiKey) {
   process.exit(1);
 }
 
-const appUrl = (
-  process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+const siteUrl = (
+  process.env.SITE_URL?.trim() || "https://dearme.preethidurgaprasad.me"
 ).replace(/\/+$/, "");
 
 const sendDate = new Intl.DateTimeFormat("en-CA", {
@@ -77,7 +77,7 @@ const html = `<!DOCTYPE html>
               <td style="padding-top:24px;border-top:1px solid #23395D;font-size:12px;line-height:1.5;color:#23395D;">
                 <p style="margin:0;">
                   Test email footer &middot;
-                  <a href="${appUrl}" style="color:#23395D;font-weight:700;text-decoration:underline;">Dear 2027</a>
+                  <a href="${siteUrl}" style="color:#23395D;font-weight:700;text-decoration:underline;">Dear 2027</a>
                 </p>
               </td>
             </tr>
@@ -97,7 +97,7 @@ async function main() {
     html,
     text: bodyText,
     headers: {
-      "List-Unsubscribe": `<${appUrl}/unsubscribe>`,
+      "List-Unsubscribe": `<${siteUrl}/unsubscribe>`,
     },
   });
 
