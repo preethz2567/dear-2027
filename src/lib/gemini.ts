@@ -127,7 +127,11 @@ async function requestSingleLetter(
         properties: {
           distress: { type: Type.BOOLEAN },
           subject: { type: Type.STRING },
-          body: { type: Type.STRING },
+          body: {
+            type: Type.STRING,
+            description:
+              "2 or 3 short paragraphs separated by \\n\\n in the exact language, slang, and tone of the note, ending with one short sign-off.",
+          },
         },
         required: ["distress", "subject", "body"],
       },
@@ -182,7 +186,11 @@ async function requestBatchLetters(
               properties: {
                 sendDate: { type: Type.STRING },
                 subject: { type: Type.STRING },
-                body: { type: Type.STRING },
+                body: {
+                  type: Type.STRING,
+                  description:
+                    "2 or 3 short paragraphs separated by \\n\\n in the exact language, slang, and tone of the note, ending with one short sign-off.",
+                },
               },
               required: ["sendDate", "subject", "body"],
             },
@@ -277,16 +285,15 @@ export async function generateAllLetters(params: {
   });
 
   const prompt = [
-    `You are ${params.name}, writing ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
+    `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
+    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Use natural contractions and your own voice.",
+    "FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), with one short sign-off on its own line at the end.",
     "",
+    `Task: Write ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to []. Otherwise set `distress` to false.",
-    "",
-    "How to write:",
-    "- First plan a different focus and angle for each letter, covering every point in your note evenly, plus a couple of letters that are just warm encouragement.",
-    "- Then write all letters in order: in your own words, language, script, and mood (English, Tamil, Tanglish, Hindi, Hinglish, or whatever you wrote in).",
-    "- Each letter should move the year forward naturally (fresh start early on, check-ins in the middle, looking back late, warm wrap at the end), mentioning months in only a few letters.",
-    "- Never invent results or assume success, never copy sentences from your note, and keep one short sign-off only in the letter's language.",
-    "- Vary subjects, openings, and lengths so each letter feels fresh and human. Proofread spelling before returning.",
+    "- Plan a different focus and angle for each letter, covering every point in your note evenly, plus a couple of letters that are just encouragement.",
+    "- Move the year forward naturally (mentioning months in only a few letters). Never invent results or assume success, and never copy sentences verbatim from your note.",
+    "- Vary subjects, openings, and lengths. Proofread spelling before returning.",
     "",
     `Your note: ${params.note}`,
   ].join("\n");
@@ -368,11 +375,15 @@ export async function generatePreviewLetter(params: {
       : null;
 
   const prompt = [
-    `You are ${params.name}, writing letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,
+    `TOP RULE — MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body—never flatten it into formal English.`,
+    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way.",
+    "FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), with one short sign-off on its own line at the end.",
+    "",
+    `Task: Write letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and leave `subject` and `body` empty.",
-    "Write in your own words, exact language, script, and mood. Pick one focus from your note (or simple encouragement), move the year forward without inventing results, and never copy sentences from your note.",
+    "Pick one focus from your note (or simple encouragement), move the year forward without inventing results, and never copy sentences verbatim from your note.",
     previousSubjects,
-    "Use one short sign-off only in the letter's language and proofread spelling.",
+    "Proofread spelling before returning.",
     `Your note: ${params.note}`,
   ]
     .filter((line): line is string => line !== null)
