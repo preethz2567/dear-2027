@@ -20,12 +20,15 @@ export async function GET(request: Request) {
 
   const forwardedHost = request.headers.get("x-forwarded-host");
   const isLocalEnv = process.env.NODE_ENV === "development";
+  const rawNext = searchParams.get("next") ?? "";
+  const safeNext =
+    rawNext.startsWith("/") && !rawNext.startsWith("//") ? rawNext : "/write";
 
   if (isLocalEnv) {
-    return NextResponse.redirect(`${origin}/write`);
+    return NextResponse.redirect(`${origin}${safeNext}`);
   }
   if (forwardedHost) {
-    return NextResponse.redirect(`https://${forwardedHost}/write`);
+    return NextResponse.redirect(`https://${forwardedHost}${safeNext}`);
   }
-  return NextResponse.redirect(`${origin}/write`);
+  return NextResponse.redirect(`${origin}${safeNext}`);
 }

@@ -28,56 +28,102 @@ const siteUrl = (
   process.env.SITE_URL?.trim() || "https://dearme.preethidurgaprasad.me"
 ).replace(/\/+$/, "");
 
-const sendDate = new Intl.DateTimeFormat("en-CA", {
+const now = new Date();
+const sendDateIso = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Asia/Kolkata",
   year: "numeric",
   month: "2-digit",
   day: "2-digit",
-}).format(new Date());
+}).format(now);
 
-const subject = `Dear 2027 test letter (${sendDate})`;
+const formattedDate = new Date(`${sendDateIso}T00:00:00Z`).toLocaleDateString(
+  "en-GB",
+  { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }
+);
+
+const subject = `Dear 2027 test letter (${formattedDate})`;
 const bodyText = [
-  sendDate,
-  "",
   "Dear friend,",
   "",
-  "This is a local test letter from Dear 2027 to verify your Resend domain, sender address, and navy-and-white layout.",
+  "This is a local test letter from Dear 2027 to verify your Resend domain, sender address, and navy-and-ivory letter layout.",
   "",
   "With love, your past self",
 ].join("\n");
+
+const tapeUrl = `${siteUrl}/stickers/gingham-tape.png`;
+const avatarUrl = `${siteUrl}/avatars/img1.jpeg`;
+const openUrl = `${siteUrl}/write`;
+const unsubscribeUrl = `${siteUrl}/unsubscribe`;
 
 const html = `<!DOCTYPE html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="supported-color-schemes" content="light" />
     <title>${subject}</title>
   </head>
-  <body style="margin:0;padding:0;background-color:#FFFFFF;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;color:#23395D;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;padding:32px 16px;">
+  <body style="margin:0;padding:0;background-color:#FFFFFF;color:#1E1B18;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#FFFFFF;">
       <tr>
-        <td align="center">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background-color:#FFFFFF;border:2px solid #23395D;padding:32px 28px;">
+        <td align="center" style="padding:20px 12px 36px 12px;background-color:#FFFFFF;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px;">
             <tr>
-              <td style="padding-bottom:16px;border-bottom:1px solid #23395D;">
-                <p style="margin:0;font-size:12px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#23395D;">
-                  Dear 2027 &middot; ${sendDate}
-                </p>
+              <td align="center" style="padding:0;margin:0;line-height:0;font-size:0;">
+                <img src="${tapeUrl}" alt="Pale blue gingham tape" width="144" height="41" style="display:block;margin:0 auto;width:144px;height:auto;border:0;color:#23395D;font-size:12px;line-height:16px;font-weight:700;" />
               </td>
             </tr>
             <tr>
-              <td style="padding-top:24px;">
-                <p style="margin:0 0 16px 0;color:#23395D;font-size:16px;line-height:1.65;">${sendDate}</p>
-                <p style="margin:0 0 16px 0;color:#23395D;font-size:16px;line-height:1.65;">Dear friend,</p>
-                <p style="margin:0 0 16px 0;color:#23395D;font-size:16px;line-height:1.65;">This is a local test letter from Dear 2027 to verify your Resend domain, sender address, and navy-and-white layout.</p>
-                <p style="margin:0 0 16px 0;color:#23395D;font-size:16px;line-height:1.65;">With love, your past self</p>
+              <td style="background-color:#FFFAF0;border:3px solid #23395D;padding:24px 22px 28px 22px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="left" valign="top" style="padding-right:12px;">
+                      <p style="margin:0 0 6px 0;font-size:12px;font-weight:800;letter-spacing:0.04em;color:#E4483A;">
+                        ${formattedDate}
+                      </p>
+                      <h1 style="margin:0 0 18px 0;font-size:20px;line-height:1.3;font-weight:800;color:#23395D;">
+                        ${subject}
+                      </h1>
+                    </td>
+                    <td align="right" valign="top" style="width:76px;">
+                      <table role="presentation" cellpadding="0" cellspacing="0" style="border:2px dashed #E4483A;background-color:#FFFAF0;padding:4px;">
+                        <tr>
+                          <td style="background-color:#FFFAF0;">
+                            <img src="${avatarUrl}" alt="Your avatar stamp" width="58" height="58" style="display:block;width:58px;height:58px;border:0;color:#23395D;font-size:11px;font-weight:700;" />
+                          </td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td style="padding-top:6px;">
+                      <p style="margin:0 0 16px 0;font-family:'Segoe Script','Bradley Hand','Comic Sans MS',cursive;font-size:22px;line-height:1.4;color:#23395D;">Dear friend,</p>
+                      <p style="margin:0 0 16px 0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;font-size:16px;line-height:1.65;color:#1E1B18;">This is a local test letter from Dear 2027 to verify your Resend domain, sender address, and navy-and-ivory letter layout.</p>
+                      <p style="margin:0 0 16px 0;font-family:'Segoe Script','Bradley Hand','Comic Sans MS',cursive;font-size:22px;line-height:1.4;color:#23395D;">With love, your past self</p>
+                    </td>
+                  </tr>
+                </table>
+
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                  <tr>
+                    <td align="center" style="padding:14px 0 6px 0;">
+                      <a href="${openUrl}" style="display:inline-block;background-color:#23395D;color:#FFFAF0;border:2px solid #23395D;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:800;text-decoration:none;">
+                        Open in Dear 2027
+                      </a>
+                    </td>
+                  </tr>
+                </table>
               </td>
             </tr>
             <tr>
-              <td style="padding-top:24px;border-top:1px solid #23395D;font-size:12px;line-height:1.5;color:#23395D;">
-                <p style="margin:0;">
-                  Test email footer &middot;
-                  <a href="${siteUrl}" style="color:#23395D;font-weight:700;text-decoration:underline;">Dear 2027</a>
+              <td align="center" style="padding:16px 12px 0 12px;background-color:#FFFFFF;">
+                <p style="margin:0;font-size:12px;line-height:1.5;color:#23395D;">
+                  Sent by Dear 2027 &middot;
+                  <a href="${unsubscribeUrl}" style="color:#23395D;font-weight:700;text-decoration:underline;">Unsubscribe or manage your data</a>
                 </p>
               </td>
             </tr>
@@ -95,9 +141,9 @@ async function main() {
     to: [toAddress],
     subject,
     html,
-    text: bodyText,
+    text: `${subject}\n\n${bodyText}\n\nOpen in Dear 2027: ${openUrl}\n---\nUnsubscribe: ${unsubscribeUrl}`,
     headers: {
-      "List-Unsubscribe": `<${siteUrl}/unsubscribe>`,
+      "List-Unsubscribe": `<${unsubscribeUrl}>`,
     },
   });
 

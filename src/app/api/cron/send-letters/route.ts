@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
+import { parseStoredAvatar } from "@/lib/avatars";
 import { sendLetterEmail } from "@/lib/email";
 import { generateLetterForDelivery } from "@/lib/gemini";
 import { getSupabaseServerClient } from "@/lib/supabase";
@@ -24,6 +25,7 @@ interface DueLetterRow {
         name: string;
         email: string;
         note: string;
+        avatar: unknown;
         confirmed: boolean;
         unsubscribed_at: string | null;
       }
@@ -32,6 +34,7 @@ interface DueLetterRow {
         name: string;
         email: string;
         note: string;
+        avatar: unknown;
         confirmed: boolean;
         unsubscribed_at: string | null;
       }>;
@@ -78,7 +81,7 @@ export async function GET(request: NextRequest) {
     const { data: dueLetters, error: queryError } = await supabase
       .from("letters")
       .select(
-        "id, writer_id, send_date, subject, body, claimed_at, writers!inner(id, name, email, note, confirmed, unsubscribed_at)"
+        "id, writer_id, send_date, subject, body, claimed_at, writers!inner(id, name, email, note, avatar, confirmed, unsubscribed_at)"
       )
       .lte("send_date", todayKolkata)
       .is("sent_at", null)
@@ -194,6 +197,8 @@ export async function GET(request: NextRequest) {
         body,
         sendDate: row.send_date,
         writerId: writer.id,
+        letterId: row.id,
+        avatarFile: parseStoredAvatar(writer.avatar),
         idempotencyKey: row.id,
       });
 

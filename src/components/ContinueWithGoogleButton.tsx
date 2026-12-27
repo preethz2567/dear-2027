@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-export function ContinueWithGoogleButton() {
+interface ContinueWithGoogleButtonProps {
+  nextPath?: string;
+}
+
+export function ContinueWithGoogleButton({
+  nextPath,
+}: ContinueWithGoogleButtonProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -13,10 +19,13 @@ export function ContinueWithGoogleButton() {
 
     try {
       const supabase = createSupabaseBrowserClient();
+      const callbackUrl = nextPath
+        ? `${window.location.origin}/auth/callback?next=${encodeURIComponent(nextPath)}`
+        : `${window.location.origin}/auth/callback`;
       const { error: oauthError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback`,
+          redirectTo: callbackUrl,
         },
       });
 

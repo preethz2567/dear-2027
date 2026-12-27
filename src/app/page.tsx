@@ -10,12 +10,14 @@ import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 interface HomeProps {
-  searchParams: Promise<{ authError?: string }>;
+  searchParams: Promise<{ authError?: string; next?: string }>;
 }
 
 async function HomeContent({ searchParams }: HomeProps) {
   await connection();
-  const { authError } = await searchParams;
+  const { authError, next } = await searchParams;
+  const safeNext =
+    next && next.startsWith("/") && !next.startsWith("//") ? next : undefined;
 
   const supabaseAuth = await createSupabaseServerClient();
   const {
@@ -56,7 +58,7 @@ async function HomeContent({ searchParams }: HomeProps) {
           <SignOutButton />
         </div>
       ) : (
-        <ContinueWithGoogleButton />
+        <ContinueWithGoogleButton nextPath={safeNext} />
       )}
     </div>
   );

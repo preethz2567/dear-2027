@@ -32,10 +32,15 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user && request.nextUrl.pathname.startsWith("/write")) {
+  if (
+    !user &&
+    (request.nextUrl.pathname.startsWith("/write") ||
+      request.nextUrl.pathname.startsWith("/letter"))
+  ) {
     const redirectUrl = request.nextUrl.clone();
+    const nextTarget = request.nextUrl.pathname;
     redirectUrl.pathname = "/";
-    redirectUrl.search = "";
+    redirectUrl.search = `?next=${encodeURIComponent(nextTarget)}`;
     return NextResponse.redirect(redirectUrl);
   }
 
