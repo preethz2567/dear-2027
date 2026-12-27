@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadAuthorizedLetter } from "@/lib/letter-access";
+import { isFirstPreviewLetter, loadAuthorizedLetter } from "@/lib/letter-access";
 import { isValidReaction } from "@/lib/reactions";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
@@ -19,10 +19,13 @@ export async function POST(
   }
 
   if (access.status === "sealed") {
-    return NextResponse.json(
-      { error: "This letter is still sealed." },
-      { status: 403 }
-    );
+    const allowedPreview = await isFirstPreviewLetter(access.writerId, id);
+    if (!allowedPreview) {
+      return NextResponse.json(
+        { error: "This letter is still sealed." },
+        { status: 403 }
+      );
+    }
   }
 
   let body: { reaction?: unknown };

@@ -76,12 +76,15 @@ export function WelcomeEmailPopup({
           id="welcome-popup-title"
           className="font-display text-3xl text-[#23395D]"
         >
-          Check your mail
+          Quick mission from {MASCOT_NAME}!
         </h2>
 
         <p className="mt-3 font-sans text-base leading-relaxed text-[#1E1B18]">
-          Check your mail. If {MASCOT_NAME} landed in spam, mark it &lsquo;Not
-          spam&rsquo; so the next letters reach your inbox.
+          Your preview is right here, but {MASCOT_NAME} needs one tiny favor!
+          Your welcome mail often sneaks into <strong>Promotions</strong> or{" "}
+          <strong>Spam</strong>. Open it and move it to{" "}
+          <strong>Primary</strong> (or mark &lsquo;Not spam&rsquo;) so your
+          2027 letters don&rsquo;t get lost on the way!
         </p>
 
         <button
@@ -89,7 +92,7 @@ export function WelcomeEmailPopup({
           onClick={() => setOpen(false)}
           className="mt-6 cursor-pointer rounded-xl border-[3px] border-[#23395D] bg-[#23395D] px-7 py-2.5 text-base font-extrabold text-[#FFFAF0] shadow-[4px_4px_0_#1E1B18] transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 active:translate-x-0.5 active:translate-y-0.5 active:shadow-[2px_2px_0_#1E1B18] motion-reduce:transition-none"
         >
-          Got it
+          On it, {MASCOT_NAME}!
         </button>
       </div>
     </div>

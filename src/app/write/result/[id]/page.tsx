@@ -109,9 +109,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
         writerId={writer.id}
         previewLetterId={previewLetter?.id ?? null}
         previewReaction={parseReaction(previewLetter?.reaction)}
-        isPreviewUnlocked={Boolean(
-          previewLetter && previewLetter.send_date <= todayKolkata
-        )}
+        isPreviewUnlocked={Boolean(previewLetter)}
         subject={previewLetter?.subject ?? null}
         body={previewLetter?.body ?? null}
         sendDateLabel={

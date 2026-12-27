@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockLoadAuthorizedLetter, mockFrom, mockUpdate } = vi.hoisted(() => ({
+const { mockLoadAuthorizedLetter, mockIsFirstPreviewLetter, mockFrom, mockUpdate } = vi.hoisted(() => ({
   mockLoadAuthorizedLetter: vi.fn(),
+  mockIsFirstPreviewLetter: vi.fn(),
   mockFrom: vi.fn(),
   mockUpdate: vi.fn(),
 }));
 
 vi.mock("@/lib/letter-access", () => ({
   loadAuthorizedLetter: mockLoadAuthorizedLetter,
+  isFirstPreviewLetter: mockIsFirstPreviewLetter,
 }));
 
 vi.mock("@/lib/supabase", () => ({
@@ -21,6 +23,7 @@ import { POST } from "@/app/api/letters/[id]/reaction/route";
 describe("POST /api/letters/[id]/reaction", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockIsFirstPreviewLetter.mockResolvedValue(false);
     mockFrom.mockReturnValue({
       update: (values: Record<string, unknown>) => ({
         eq: (col1: string, val1: string) => ({
@@ -64,6 +67,25 @@ describe("POST /api/letters/[id]/reaction", () => {
     const res = await POST(req, { params: Promise.resolve({ id: "l1" }) });
     expect(res.status).toBe(403);
     expect(mockUpdate).not.toHaveBeenCalled();
+  });
+
+  it("allows reacting to the sealed first preview letter", async () => {
+    mockLoadAuthorizedLetter.mockResolvedValue({
+      status: "sealed",
+      writerId: "w1",
+      sendDate: "2027-01-15",
+    });
+    mockIsFirstPreviewLetter.mockResolvedValue(true);
+    mockUpdate.mockResolvedValue({ error: null });
+
+    const req = new Request("http://localhost:3000/api/letters/l1/reaction", {
+      method: "POST",
+      body: JSON.stringify({ reaction: "loved_it" }),
+    });
+    const res = await POST(req, { params: Promise.resolve({ id: "l1" }) });
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, reaction: "loved_it" });
+    expect(mockUpdate).toHaveBeenCalledTimes(1);
   });
 
   it("returns 400 when reaction is invalid", async () => {

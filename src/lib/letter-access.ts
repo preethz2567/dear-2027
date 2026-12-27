@@ -90,3 +90,26 @@ export async function loadAuthorizedLetter(
     reaction: parseReaction(letter.reaction),
   };
 }
+
+export async function isFirstPreviewLetter(
+  writerId: string,
+  letterId: string
+): Promise<boolean> {
+  const supabase = getSupabaseServerClient();
+  const { data: firstLetter, error } = await supabase
+    .from("letters")
+    .select("id, subject, body")
+    .eq("writer_id", writerId)
+    .order("send_date", { ascending: true })
+    .limit(1)
+    .maybeSingle();
+
+  if (error || !firstLetter) {
+    return false;
+  }
+
+  return (
+    firstLetter.id === letterId &&
+    Boolean(firstLetter.subject?.trim() && firstLetter.body?.trim())
+  );
+}
