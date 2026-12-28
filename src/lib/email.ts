@@ -1,7 +1,7 @@
 import { Resend } from "resend";
 import { getAvatarSrc, type AvatarFile } from "./avatars";
 import { CREATOR_EMAIL, CREATOR_MAILTO, MASCOT_NAME } from "./constants";
-import { detectBackupLanguage, stripLeadingDateLine } from "./gemini";
+import { stripLeadingDateLine } from "./gemini";
 import type { PompomOccasion } from "./occasions";
 import { buildUnsubscribeUrl, getSiteUrl } from "./unsubscribe";
 
@@ -181,20 +181,8 @@ function wrapEmailShell(params: {
 </html>`;
 }
 
-function buildPompomWelcomeIntro(name: string, note: string): string {
-  const lang = detectBackupLanguage(note);
-  switch (lang) {
-    case "tanglish":
-      return `Hi ${name}, naan ${MASCOT_NAME}! 2027 full-aa un letters-a naan thookkitu vara poren. Idho past you kitta irundhu unga first preview letter.`;
-    case "hinglish":
-      return `Hi ${name}, main ${MASCOT_NAME} hoon! 2027 bhar tumhare letters main hi pahunchaunga. Yeh raha tumhara pehla preview letter.`;
-    case "tamil":
-      return `வணக்கம் ${name}, நான் ${MASCOT_NAME}! 2027 முழுவதும் உங்கள் கடிதங்களை நான் கொண்டு வருவேன். இதோ உங்கள் முதல் முன்னோட்டக் கடிதம்.`;
-    case "hindi":
-      return `नमस्ते ${name}, मैं ${MASCOT_NAME} हूँ! 2027 भर मैं आपकी चिट्ठियाँ पहुँचाऊँगा। यह रही आपकी पहली प्रीव्यू चिट्ठी।`;
-    default:
-      return `Hi ${name}, I'm ${MASCOT_NAME}, and I'll travel with you all year carrying your letters. Here is your first preview letter from past you.`;
-  }
+function buildPompomWelcomeIntro(name: string): string {
+  return `Hi ${name}! I'm ${MASCOT_NAME}, and I'll be carrying your letters safely through 2027. Here's your first little preview from past you.`;
 }
 
 export function renderWelcomeEmail(params: {
@@ -212,7 +200,7 @@ export function renderWelcomeEmail(params: {
   const avatarUrl = params.avatarFile
     ? `${params.siteUrl}${getAvatarSrc(params.avatarFile)}`
     : null;
-  const intro = buildPompomWelcomeIntro(params.name, params.note);
+  const intro = buildPompomWelcomeIntro(params.name);
 
   const hasPreview = Boolean(
     params.previewSubject?.trim() && params.previewBody?.trim()

@@ -116,11 +116,11 @@ describe("generateAllLetters and generatePreviewLetter", () => {
       expect(result.letters).toHaveLength(2);
       expect(result.letters[0].sendDate).toBe("2027-01-05");
       expect(result.letters[1].subject).toBe("Checking in");
-      expect(result.model).toBe("gemini-3.8-flash");
+      expect(result.model).toBe("gemini-3.5-flash-lite");
     }
   });
 
-  it("retries gemini-3.8-flash on 503/429 before falling back to gemini-3.5-flash-lite in batch", async () => {
+  it("retries gemini-3.5-flash-lite on 503/429 before falling back to gemini-3.8-flash in batch", async () => {
     mockGenerateContent
       .mockRejectedValueOnce({ status: 503, message: "Busy" })
       .mockRejectedValueOnce({ status: 429, message: "Rate limit" })
@@ -147,7 +147,7 @@ describe("generateAllLetters and generatePreviewLetter", () => {
     expect(mockGenerateContent).toHaveBeenCalledTimes(4);
     expect(result.ok).toBe(true);
     if (result.ok) {
-      expect(result.model).toBe("gemini-3.5-flash-lite");
+      expect(result.model).toBe("gemini-3.8-flash");
     }
   });
 

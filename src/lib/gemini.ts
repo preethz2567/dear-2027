@@ -2,11 +2,11 @@ import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 import { MASCOT_NAME } from "./constants";
 import { buildSupportMessage, detectSeriousDistress } from "./distress";
 
-export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
-export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_FLASH_MODEL = "gemini-3.5-flash-lite";
+export const GEMINI_FALLBACK_MODEL = "gemini-3.8-flash";
 
 const REQUEST_TIMEOUT_MS = 25000;
-const INTRO_PRIMARY_TIMEOUT_MS = 8000;
+const INTRO_PRIMARY_TIMEOUT_MS = 15000;
 const BATCH_REQUEST_TIMEOUT_MS = 35000;
 const BATCH_TOTAL_BUDGET_MS = 90000;
 const BATCH_PRIMARY_RETRIES = 2; // 3 total attempts on gemini-3.8-flash
@@ -633,7 +633,7 @@ export async function generateIntroPreviewLetter(params: {
 
   const attempts: Array<{ model: string; timeoutMs: number }> = [
     { model: GEMINI_FLASH_MODEL, timeoutMs: INTRO_PRIMARY_TIMEOUT_MS },
-    { model: GEMINI_FALLBACK_MODEL, timeoutMs: REQUEST_TIMEOUT_MS },
+    { model: GEMINI_FLASH_MODEL, timeoutMs: REQUEST_TIMEOUT_MS },
     { model: GEMINI_FALLBACK_MODEL, timeoutMs: REQUEST_TIMEOUT_MS },
   ];
 
@@ -687,7 +687,7 @@ export async function generateIntroPreviewLetter(params: {
       }
     }
 
-    if (i < attempts.length - 1 && model === GEMINI_FALLBACK_MODEL) {
+    if (i < attempts.length - 1) {
       await sleep(BATCH_RETRY_DELAY_MS);
     }
   }
