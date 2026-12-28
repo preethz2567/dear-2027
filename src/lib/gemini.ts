@@ -6,6 +6,7 @@ export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
 const REQUEST_TIMEOUT_MS = 25000;
+const INTRO_PRIMARY_TIMEOUT_MS = 8000;
 const BATCH_REQUEST_TIMEOUT_MS = 35000;
 const BATCH_TOTAL_BUDGET_MS = 90000;
 const BATCH_PRIMARY_RETRIES = 2; // 3 total attempts on gemini-3.8-flash
@@ -219,13 +220,14 @@ async function requestSingleLetter(
   ai: GoogleGenAI,
   model: string,
   prompt: string,
-  name: string
+  name: string,
+  timeoutMs: number = REQUEST_TIMEOUT_MS
 ): Promise<PreviewLetterResult> {
   const response = await ai.models.generateContent({
     model,
     contents: prompt,
     config: {
-      abortSignal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      abortSignal: AbortSignal.timeout(timeoutMs),
       thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
       responseMimeType: "application/json",
       responseSchema: {
@@ -630,9 +632,19 @@ export async function generateIntroPreviewLetter(params: {
   ].join("\n");
 
   for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
+    const modelTimeoutMs =
+      model === GEMINI_FLASH_MODEL
+        ? INTRO_PRIMARY_TIMEOUT_MS
+        : REQUEST_TIMEOUT_MS;
     const startMs = Date.now();
     try {
-      let result = await requestSingleLetter(ai, model, prompt, params.name);
+      let result = await requestSingleLetter(
+        ai,
+        model,
+        prompt,
+        params.name,
+        modelTimeoutMs
+      );
       if (result.ok) {
         const issue = findLetterQualityIssue(result.body);
         if (issue) {
@@ -644,7 +656,8 @@ export async function generateIntroPreviewLetter(params: {
             ai,
             model,
             retryPrompt,
-            params.name
+            params.name,
+            modelTimeoutMs
           );
           if (retryResult.ok) {
             result = retryResult;

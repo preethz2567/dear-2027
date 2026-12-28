@@ -30,6 +30,7 @@ export function WriteForm() {
   const [note, setNote] = useState("");
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [submitting, setSubmitting] = useState(false);
+  const [slowSubmit, setSlowSubmit] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   function handleNoteChange(value: string) {
@@ -53,12 +54,18 @@ export function WriteForm() {
     }
 
     setSubmitting(true);
+    setSlowSubmit(false);
     setError(null);
+
+    const slowTimer = window.setTimeout(() => setSlowSubmit(true), 8000);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 45000);
 
     try {
       const response = await fetch("/api/write", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
         body: JSON.stringify({
           name,
           note,
@@ -93,8 +100,14 @@ export function WriteForm() {
       setError("Unable to submit your note.");
       setSubmitting(false);
     } catch {
-      setError("Network error. Please try again.");
+      router.refresh();
+      setError(
+        "This is taking longer than expected. If your note was saved, refreshing will open your letters."
+      );
       setSubmitting(false);
+    } finally {
+      window.clearTimeout(slowTimer);
+      window.clearTimeout(timeoutId);
     }
   }
 
@@ -115,6 +128,11 @@ export function WriteForm() {
         <p className="mt-5 font-display text-3xl text-[#23395D]">
           Writing your letter...
         </p>
+        {slowSubmit && (
+          <p className="mt-2 font-sans text-sm font-semibold text-[#23395D]">
+            Still sealing your letter, almost there...
+          </p>
+        )}
       </section>
     );
   }
