@@ -68,41 +68,39 @@ async function HomeContent({ searchParams }: HomeProps) {
 
 export default function Home(props: HomeProps) {
   return (
-    <main className="bg-floral-white flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden px-6 py-10 text-[#1E1B18] sm:px-10 sm:py-8">
-      {/* Centered diary card with pink tape at top center */}
-      <section className="relative flex w-full max-w-md flex-col items-center border-[3px] border-[#23395D] bg-[#F2F7FC] px-6 pb-9 pt-10 text-center shadow-[6px_6px_0_#23395D] sm:max-w-xl sm:px-10 sm:pb-10 sm:pt-11">
+    <main className="bg-floral-white flex min-h-screen w-full flex-col items-center justify-center overflow-x-hidden px-7 py-12 text-[#1E1B18] sm:px-10 sm:py-8">
+      {/* Centered diary card with gingham tape at top center */}
+      <section className="relative flex w-full max-w-[20.5rem] flex-col items-center border-[3px] border-[#23395D] bg-[#F2F7FC] px-5 pb-6 pt-8 text-center shadow-[6px_6px_0_#23395D] sm:max-w-xl sm:px-10 sm:pb-10 sm:pt-11">
         {/* Pale blue gingham tape at top center */}
         <div className="absolute -top-5 left-1/2 z-10 -translate-x-1/2 -rotate-2">
           <GinghamTape />
         </div>
 
-        <p className="mb-1 text-base font-extrabold uppercase tracking-[0.14em] text-[#23395D]">
+        <p className="mb-1 text-sm font-extrabold uppercase tracking-[0.14em] text-[#23395D] sm:text-base">
           Dear 2027
         </p>
 
-        <HandDrawnTitle className="text-4xl sm:whitespace-nowrap sm:text-5xl">
+        <HandDrawnTitle className="text-3xl sm:whitespace-nowrap sm:text-5xl">
           Write to future you
         </HandDrawnTitle>
 
-        <p className="mt-2 text-base font-semibold text-[#23395D] sm:text-lg">
-          One note now. Little reminders all year.
+        <p className="mt-1.5 text-sm font-semibold text-[#23395D] sm:mt-2 sm:text-lg">
+          One note now. Reassurance all year.
         </p>
 
-        <p className="mt-2 max-w-md text-sm leading-relaxed text-[#1E1B18]">
-          Write just one note about how you want 2027 to feel and who
-          you&apos;re becoming. Like a gentle tap on the shoulder, {MASCOT_NAME}{" "}
-          will send you warm words of reassurance from past you for the rest of
-          the year.
+        <p className="mt-1.5 max-w-md text-xs leading-relaxed text-[#1E1B18] sm:mt-2 sm:text-sm">
+          Write one note about who you&apos;re becoming, and {MASCOT_NAME} will
+          deliver quiet taps on the shoulder through 2027.
         </p>
 
-        <div className="my-4 flex items-center justify-center">
+        <div className="my-2.5 flex items-center justify-center sm:my-4">
           <Sticker
             src="/stickers/hero-bunny.png"
             alt={`${MASCOT_NAME} the bunny holding a letter`}
             width={180}
             height={287}
             priority
-            imageClassName="h-52 w-auto sm:h-60"
+            imageClassName="h-36 w-auto sm:h-56"
           />
         </div>
 
@@ -116,7 +114,7 @@ export default function Home(props: HomeProps) {
 
         <nav
           aria-label="Legal"
-          className="mt-5 flex items-center justify-center gap-3 text-xs font-bold text-[#23395D]"
+          className="mt-3.5 flex items-center justify-center gap-3 text-xs font-bold text-[#23395D] sm:mt-5"
         >
           <Link href="/privacy" className="underline hover:text-[#1E1B18]">
             Privacy
