@@ -148,23 +148,52 @@ export function WelcomeEmailPopup({
               of getting lost:
             </p>
 
-            <ol className="mt-3 space-y-1.5 rounded-xl border-2 border-dashed border-[#23395D] bg-[#F2F7FC] p-3 text-left font-sans text-xs leading-relaxed text-[#1E1B18] sm:text-sm">
+            <ol className="mt-3 space-y-2 rounded-xl border-2 border-dashed border-[#23395D] bg-[#F2F7FC] p-3 text-left font-sans text-xs leading-relaxed text-[#1E1B18] sm:text-sm">
               <li>
-                <strong>1.</strong> Go to your email and look for the mail from{" "}
+                <strong>1.</strong> Open your email and find the mail from{" "}
                 <strong>Dear 2027</strong> (check <strong>Promotions</strong>).
               </li>
               <li>
-                <strong>2.</strong> Open it, then tap the{" "}
-                <strong>three dots (⋮) at the very top-right</strong> near the
-                delete &amp; mail icons{" "}
-                <span className="text-[#23395D]">
-                  (not the dots inside the letter)
-                </span>
-                .
-              </li>
-              <li>
-                <strong>3.</strong> Click <strong>Move to</strong> &rarr;{" "}
-                <strong>Primary</strong>.
+                <strong>2.</strong> Open it, then move it to{" "}
+                <strong>Primary</strong>:
+                <div className="mt-1.5 space-y-1.5 rounded-lg border border-[#23395D]/25 bg-[#FFFFFF] p-2 text-xs leading-snug">
+                  <p>
+                    <span className="mr-1.5 inline-block rounded bg-[#DCE8F5] px-1.5 py-0.5 font-extrabold text-[#23395D]">
+                      On Phone
+                    </span>
+                    Tap the <strong>three dots (⋮) at the very top-right</strong>{" "}
+                    near the delete &amp; mail icons{" "}
+                    <span className="text-[#23395D]">
+                      (not the dots inside the letter)
+                    </span>{" "}
+                    &rarr; <strong>Move to</strong> &rarr;{" "}
+                    <strong>Primary</strong>.
+                  </p>
+                  <p>
+                    <span className="mr-1.5 inline-block rounded bg-[#DCE8F5] px-1.5 py-0.5 font-extrabold text-[#23395D]">
+                      On Laptop
+                    </span>
+                    Drag the email from <strong>Promotions</strong> onto the{" "}
+                    <strong>Primary</strong> tab, or open it and click the{" "}
+                    <strong>Move to</strong> folder icon{" "}
+                    <svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      className="mx-0.5 inline-block h-4 w-4 align-text-bottom text-[#23395D]"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z" />
+                      <path d="M10 13h5" />
+                      <path d="M13 10.5L15.5 13 13 15.5" />
+                    </svg>{" "}
+                    in the <strong>top-left bar above the subject</strong> (next
+                    to <strong>⋮</strong>) &rarr; <strong>Primary</strong>.
+                  </p>
+                </div>
               </li>
             </ol>
 
