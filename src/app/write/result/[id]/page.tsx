@@ -99,16 +99,16 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
   const avatarFile = parseStoredAvatar(writer.avatar);
 
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-5 sm:max-w-xl">
+    <div className="flex w-full max-w-md flex-col items-center gap-5 sm:max-w-2xl sm:gap-7">
       <WelcomeEmailPopup
         writerId={writer.id}
         shouldShow={welcomeEmail === "1"}
       />
-      <header className="w-full border-[3px] border-[#23395D] bg-[#DCE8F5] px-4 py-3 text-center shadow-[4px_4px_0_#23395D] sm:px-6 sm:py-4">
-        <HandDrawnTitle className="text-2xl sm:text-4xl">
+      <header className="w-full border-[3px] border-[#23395D] bg-[#DCE8F5] px-4 py-3 text-center shadow-[4px_4px_0_#23395D] sm:px-10 sm:py-7 sm:shadow-[6px_6px_0_#23395D]">
+        <HandDrawnTitle className="text-2xl sm:text-5xl">
           Your 2027 letters are scheduled
         </HandDrawnTitle>
-        <p className="mt-1.5 font-sans text-xs font-semibold text-[#23395D] sm:text-sm">
+        <p className="mt-1.5 font-sans text-xs font-semibold text-[#23395D] sm:mt-2.5 sm:text-base">
           Hang tight, {writer.name}! {letters.length} letters are stamped and
           waiting for their turn.
         </p>
@@ -165,10 +165,10 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
 export default function WriteResultPage(props: ResultPageProps) {
   return (
-    <main className="bg-floral-white flex min-h-screen w-full flex-col items-center px-5 py-6 text-[#1E1B18] sm:px-6 sm:py-8">
+    <main className="bg-floral-white flex min-h-screen w-full flex-col items-center px-5 py-6 text-[#1E1B18] sm:px-6 sm:py-10">
       <nav
         aria-label="Page actions"
-        className="mb-4 flex w-full max-w-md flex-wrap items-center justify-between gap-2 sm:mb-6 sm:max-w-xl"
+        className="mb-4 flex w-full max-w-md flex-wrap items-center justify-between gap-2 sm:mb-6 sm:max-w-2xl"
       >
         <Link
           href="/"

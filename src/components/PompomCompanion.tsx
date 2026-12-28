@@ -45,7 +45,7 @@ export function PompomCompanion({ returnMessage }: PompomCompanionProps) {
       type="button"
       onClick={handleTap}
       aria-label={`Tap ${MASCOT_NAME}`}
-      className={`flex w-full cursor-pointer items-center gap-3 border-[3px] border-[#23395D] ${cardBg} px-3.5 py-2.5 text-left shadow-[4px_4px_0_#23395D] transition-colors duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-5 sm:py-3`}
+      className={`flex w-full cursor-pointer items-center gap-3 border-[3px] border-[#23395D] ${cardBg} px-3.5 py-2.5 text-left shadow-[4px_4px_0_#23395D] transition-colors duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:gap-4 sm:px-6 sm:py-4 sm:shadow-[6px_6px_0_#23395D]`}
     >
       <span className="shrink-0 rounded-xl p-0.5">
         <Image
@@ -54,14 +54,14 @@ export function PompomCompanion({ returnMessage }: PompomCompanionProps) {
           alt={`${MASCOT_NAME} the bunny`}
           width={96}
           height={153}
-          className={`h-14 w-auto select-none sm:h-16 ${
+          className={`h-14 w-auto select-none sm:h-20 ${
             hopKey > 0 ? "animate-pompom-hop" : ""
           }`}
         />
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="font-display text-xl leading-tight text-[#23395D] sm:text-2xl">
+        <p className="font-display text-xl leading-tight text-[#23395D] sm:text-3xl">
           {returnMessage}
         </p>
         <p

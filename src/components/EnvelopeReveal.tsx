@@ -91,7 +91,7 @@ export function EnvelopeReveal({
           type="button"
           onClick={handleOpen}
           aria-label="Open your letter from past you"
-          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-5 py-5 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-7 sm:py-6"
+          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-5 py-5 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-10 sm:py-8 sm:shadow-[6px_6px_0_#23395D]"
         >
           <Image
             src="/stickers/envelope-flowers.png"
@@ -99,7 +99,7 @@ export function EnvelopeReveal({
             width={220}
             height={220}
             priority
-            className="mx-auto h-28 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-36"
+            className="mx-auto h-28 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-44"
           />
           <span className="mt-3 inline-block rounded-lg border-2 border-[#23395D] bg-[#23395D] px-4 py-1.5 font-sans text-sm font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18] sm:text-base">
             Tap to open your preview letter
@@ -151,7 +151,7 @@ export function EnvelopeReveal({
         </div>
       )}
 
-      <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-5 pb-7 pt-6 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-8 sm:pb-9 sm:pt-8">
+      <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-5 pb-7 pt-6 shadow-[4px_4px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10 sm:shadow-[6px_6px_0_#23395D]">
       {/* Avatar as a postage stamp in the top-right corner */}
       {avatarFile && (
         <div className="float-right mb-2 ml-3 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
@@ -160,7 +160,7 @@ export function EnvelopeReveal({
             alt="Your chosen avatar stamp"
             width={68}
             height={68}
-            className="h-12 w-12 object-cover sm:h-14 sm:w-14"
+            className="h-12 w-12 object-cover sm:h-16 sm:w-16"
           />
         </div>
       )}
