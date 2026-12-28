@@ -2,6 +2,7 @@
 
 import { useState, useSyncExternalStore, type CSSProperties } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { LetterReactions } from "@/components/LetterReactions";
 import { getAvatarSrc, type AvatarFile } from "@/lib/avatars";
 import { stripLeadingDateLine } from "@/lib/gemini";
@@ -56,6 +57,7 @@ export function EnvelopeReveal({
   aiError,
   avatarFile,
 }: EnvelopeRevealProps) {
+  const router = useRouter();
   const storageKey = `dear2027_opened_${writerId}`;
   const [justOpened, setJustOpened] = useState(false);
 
@@ -197,14 +199,22 @@ export function EnvelopeReveal({
           </div>
         </div>
       ) : (
-        <p
-          role="status"
-          className="max-w-prose font-sans text-base font-semibold text-[#1E1B18]"
-        >
-          {aiError
-            ? "Your note and schedule were saved, but the AI preview could not be generated right now. Your letters will still be generated at send time."
-            : "No preview letter is available yet. Your letters will be generated at send time."}
-        </p>
+        <div role="status" className="max-w-prose space-y-3">
+          <p className="font-sans text-base font-semibold text-[#1E1B18]">
+            {aiError
+              ? "Your note and schedule were saved, and Pompom is still finishing your preview letter. Tap refresh in a few seconds to read it."
+              : "No preview letter is available yet. Your letters will be generated at send time."}
+          </p>
+          {aiError && (
+            <button
+              type="button"
+              onClick={() => router.refresh()}
+              className="cursor-pointer rounded-lg border-2 border-[#23395D] bg-[#23395D] px-4 py-2 font-sans text-xs font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18] hover:opacity-90"
+            >
+              Refresh letter
+            </button>
+          )}
+        </div>
       )}
       </article>
 

@@ -631,11 +631,14 @@ export async function generateIntroPreviewLetter(params: {
     `Your note: ${params.note}`,
   ].join("\n");
 
-  for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
-    const modelTimeoutMs =
-      model === GEMINI_FLASH_MODEL
-        ? INTRO_PRIMARY_TIMEOUT_MS
-        : REQUEST_TIMEOUT_MS;
+  const attempts: Array<{ model: string; timeoutMs: number }> = [
+    { model: GEMINI_FLASH_MODEL, timeoutMs: INTRO_PRIMARY_TIMEOUT_MS },
+    { model: GEMINI_FALLBACK_MODEL, timeoutMs: REQUEST_TIMEOUT_MS },
+    { model: GEMINI_FALLBACK_MODEL, timeoutMs: REQUEST_TIMEOUT_MS },
+  ];
+
+  for (let i = 0; i < attempts.length; i += 1) {
+    const { model, timeoutMs: modelTimeoutMs } = attempts[i];
     const startMs = Date.now();
     try {
       let result = await requestSingleLetter(
@@ -672,7 +675,6 @@ export async function generateIntroPreviewLetter(params: {
       console.error(
         `Gemini intro preview failed (${model}, ${elapsedMs}ms): empty or incomplete response.`
       );
-      return result;
     } catch (err) {
       const elapsedMs = Date.now() - startMs;
       const status = getErrorStatus(err);
@@ -680,9 +682,13 @@ export async function generateIntroPreviewLetter(params: {
       console.error(
         `Gemini intro preview failed (${model}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
       );
-      if (!isTimeoutOrTransientError(err)) {
+      if (!isTimeoutOrTransientError(err) && model === GEMINI_FALLBACK_MODEL) {
         return { ok: false, error: FALLBACK_ERROR_MESSAGE };
       }
+    }
+
+    if (i < attempts.length - 1 && model === GEMINI_FALLBACK_MODEL) {
+      await sleep(BATCH_RETRY_DELAY_MS);
     }
   }
 

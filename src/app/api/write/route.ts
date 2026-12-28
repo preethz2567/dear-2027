@@ -194,6 +194,22 @@ export async function POST(request: Request) {
 
     after(async () => {
       try {
+        const bgSupabase = getSupabaseServerClient();
+
+        if (!intro.ok) {
+          const retryIntro = await generateIntroPreviewLetter({ name, note });
+          if (retryIntro.ok) {
+            await bgSupabase
+              .from("writers")
+              .update({
+                intro_subject: retryIntro.subject,
+                intro_body: retryIntro.body,
+              })
+              .eq("id", writer.id)
+              .is("intro_body", null);
+          }
+        }
+
         const batch = await generateAllLetters({
           name,
           note,
@@ -204,7 +220,6 @@ export async function POST(request: Request) {
         const byDate = new Map(
           batch.letters.map((item) => [item.sendDate, item])
         );
-        const bgSupabase = getSupabaseServerClient();
 
         for (const row of insertedLetters) {
           const item = byDate.get(row.send_date);
