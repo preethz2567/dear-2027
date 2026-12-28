@@ -24,13 +24,13 @@ export const POMPOM_OCCASIONS: readonly PompomOccasion[] = [
         "",
         "Your personal letters are safely tucked in my satchel and will arrive right on schedule. Have a lovely start to 2027!",
         "",
-        `With warm wishes,\n${MASCOT_NAME}`,
+        `With love,\n${MASCOT_NAME}`,
       ].join("\n"),
   },
   {
     key: "harvest-2027",
     date: "2027-01-14",
-    emailSubject: `Warm wishes from ${MASCOT_NAME}`,
+    emailSubject: `Warm Pongal & harvest wishes from ${MASCOT_NAME}`,
     title: "Wishing you warmth and abundance",
     buildBody: (name) =>
       [
@@ -40,7 +40,39 @@ export const POMPOM_OCCASIONS: readonly PompomOccasion[] = [
         "",
         '"Gratitude turns an ordinary meal into a small celebration."',
         "",
-        `Take it easy today,\n${MASCOT_NAME}`,
+        `With love,\n${MASCOT_NAME}`,
+      ].join("\n"),
+  },
+  {
+    key: "eid-al-fitr-2027",
+    date: "2027-03-10",
+    emailSubject: `Eid Mubarak from ${MASCOT_NAME}!`,
+    title: "Eid Mubarak!",
+    buildBody: (name) =>
+      [
+        `Eid Mubarak, ${name}!`,
+        "",
+        `${MASCOT_NAME} is sending you warm wishes for a joyful and peaceful Eid al-Fitr. May your home be filled with warmth, shared meals, and quiet gratitude.`,
+        "",
+        '"Joy grows lighter when it is shared around the same table."',
+        "",
+        `With love,\n${MASCOT_NAME}`,
+      ].join("\n"),
+  },
+  {
+    key: "eid-al-adha-2027",
+    date: "2027-05-17",
+    emailSubject: `Eid al-Adha Mubarak from ${MASCOT_NAME}!`,
+    title: "Eid al-Adha Mubarak!",
+    buildBody: (name) =>
+      [
+        `Eid Mubarak, ${name}!`,
+        "",
+        `Wishing you and your loved ones a blessed, peaceful Eid al-Adha. ${MASCOT_NAME} hopes today brings you kindness, closeness with family, and a calm heart.`,
+        "",
+        '"Generosity and kindness are what turn a house into a home."',
+        "",
+        `With love,\n${MASCOT_NAME}`,
       ].join("\n"),
   },
   {
@@ -56,7 +88,7 @@ export const POMPOM_OCCASIONS: readonly PompomOccasion[] = [
         "",
         '"Rest is part of the road, never a detour from it."',
         "",
-        `Cheering for you,\n${MASCOT_NAME}`,
+        `With love,\n${MASCOT_NAME}`,
       ].join("\n"),
   },
   {
@@ -72,23 +104,23 @@ export const POMPOM_OCCASIONS: readonly PompomOccasion[] = [
         "",
         '"Even the smallest lamp pushes back a whole room of dark."',
         "",
-        `Warmest wishes,\n${MASCOT_NAME}`,
+        `With love,\n${MASCOT_NAME}`,
       ].join("\n"),
   },
   {
-    key: "year-end-2027",
+    key: "christmas-2027",
     date: "2027-12-25",
-    emailSubject: `Warm holiday wishes from ${MASCOT_NAME}`,
-    title: "Warm holiday wishes",
+    emailSubject: `Merry Christmas from ${MASCOT_NAME}!`,
+    title: "Merry Christmas!",
     buildBody: (name) =>
       [
-        `Hey ${name},`,
+        `Merry Christmas, ${name}!`,
         "",
-        `Sending you warm, peaceful wishes as 2027 winds down. ${MASCOT_NAME} hopes today brings you quiet comfort, good company, and a breather you did not have to earn.`,
+        `Sending you warm, peaceful Christmas wishes as 2027 winds down. ${MASCOT_NAME} hopes today brings you quiet comfort, good company, and a breather you did not have to earn.`,
         "",
         '"Peace is often waiting right behind the things we decide to set down."',
         "",
-        `With warmth,\n${MASCOT_NAME}`,
+        `With love,\n${MASCOT_NAME}`,
       ].join("\n"),
   },
 ];

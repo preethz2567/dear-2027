@@ -110,11 +110,17 @@ describe("formatEmailDate and renderLetterEmail", () => {
     );
   });
 
-  it("renders Pompom general occasion emails for New Year and Diwali 2027", () => {
+  it("renders Pompom general occasion emails for New Year, Eid, Diwali, and Christmas 2027", () => {
     const newYear = getOccasionForDate("2027-01-01");
+    const eidFitr = getOccasionForDate("2027-03-10");
+    const eidAdha = getOccasionForDate("2027-05-17");
     const diwali = getOccasionForDate("2027-10-29");
+    const christmas = getOccasionForDate("2027-12-25");
     expect(newYear?.key).toBe("new-year-2027");
+    expect(eidFitr?.key).toBe("eid-al-fitr-2027");
+    expect(eidAdha?.key).toBe("eid-al-adha-2027");
     expect(diwali?.key).toBe("diwali-2027");
+    expect(christmas?.key).toBe("christmas-2027");
     expect(getOccasionForDate("2027-03-14")).toBeNull();
 
     const { html, text } = renderPompomOccasionEmail({
