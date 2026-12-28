@@ -126,7 +126,8 @@ async function AdminContent() {
                     <p className="font-sans text-sm font-extrabold text-[#23395D]">
                       {entry.writerName}
                       <span className="ml-2 rounded border border-[#23395D] bg-[#DCE8F5] px-1.5 py-0.5 text-[11px] font-bold text-[#23395D]">
-                        Letter {entry.letterNumber} of {entry.totalLetters}
+                        {entry.label ??
+                          `Letter ${entry.letterNumber} of ${entry.totalLetters}`}
                       </span>
                     </p>
                     <p className="font-sans text-xs font-bold text-[#1E1B18]">

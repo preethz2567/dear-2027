@@ -41,6 +41,15 @@ describe("admin authorization and dashboard data", () => {
               not: () => Promise.resolve({ count: 5, error: null }),
             };
           }
+          if (table === "occasion_deliveries") {
+            return {
+              not: () => ({
+                order: () => ({
+                  limit: () => Promise.resolve({ data: [], error: null }),
+                }),
+              }),
+            };
+          }
           if (cols.includes("writers!inner")) {
             return {
               not: () => ({

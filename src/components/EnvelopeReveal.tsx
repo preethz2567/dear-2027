@@ -174,7 +174,7 @@ export function EnvelopeReveal({
             {subject}
           </h2>
 
-          <div className="space-y-3 text-base leading-relaxed text-[#1E1B18]">
+          <div className="space-y-3 font-display text-xl leading-relaxed text-[#1E1B18] sm:text-2xl">
             {lines.map((line, index) => {
               const trimmed = line.trim();
               if (!trimmed) {
@@ -184,17 +184,13 @@ export function EnvelopeReveal({
                 return (
                   <p
                     key={index}
-                    className="font-display text-2xl leading-snug text-[#1E1B18] sm:text-[1.75rem]"
+                    className="text-2xl leading-snug text-[#1E1B18] sm:text-[1.75rem]"
                   >
                     {trimmed}
                   </p>
                 );
               }
-              return (
-                <p key={index} className="font-sans">
-                  {trimmed}
-                </p>
-              );
+              return <p key={index}>{trimmed}</p>;
             })}
           </div>
         </div>

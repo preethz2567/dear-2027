@@ -1,4 +1,5 @@
 import type { User } from "@supabase/supabase-js";
+import { getOccasionByKey } from "./occasions";
 import {
   parseReaction,
   REACTION_OPTIONS,
@@ -22,6 +23,7 @@ export interface AdminReactionEntry {
   writerName: string;
   letterNumber: number;
   totalLetters: number;
+  label?: string;
   reaction: LetterReaction;
   reactedAt: string;
 }
@@ -43,6 +45,7 @@ export async function loadAdminDashboardData(
     { count: lettersCount },
     { count: sentCount },
     { data: reactedRows },
+    occasionResult,
   ] = await Promise.all([
     supabase.from("writers").select("id", { count: "exact", head: true }),
     supabase.from("letters").select("id", { count: "exact", head: true }),
@@ -58,7 +61,16 @@ export async function loadAdminDashboardData(
       .not("reaction", "is", null)
       .order("reacted_at", { ascending: false })
       .limit(200),
+    supabase
+      .from("occasion_deliveries")
+      .select(
+        "writer_id, occasion_key, sent_at, reaction, reacted_at, writers!inner(id, name)"
+      )
+      .not("reaction", "is", null)
+      .order("reacted_at", { ascending: false })
+      .limit(100),
   ]);
+  const reactedOccasionRows = occasionResult?.data ?? [];
 
   const rows = (reactedRows ?? []) as Array<{
     id: string;
@@ -118,6 +130,36 @@ export async function loadAdminDashboardData(
       reactedAt: row.reacted_at ?? row.send_date,
     });
   }
+
+  const occasionRows = (reactedOccasionRows ?? []) as Array<{
+    writer_id: string;
+    occasion_key: string;
+    sent_at: string;
+    reaction: string | null;
+    reacted_at: string | null;
+    writers: { id: string; name: string } | Array<{ id: string; name: string }>;
+  }>;
+
+  for (const row of occasionRows) {
+    const reaction = parseReaction(row.reaction);
+    if (!reaction) continue;
+    reactionCounts[reaction] += 1;
+
+    const writer = Array.isArray(row.writers) ? row.writers[0] : row.writers;
+    const occasion = getOccasionByKey(row.occasion_key);
+
+    reactions.push({
+      id: `occasion-${row.writer_id}-${row.occasion_key}`,
+      writerName: writer?.name ?? "Writer",
+      letterNumber: 0,
+      totalLetters: 0,
+      label: occasion?.title ?? row.occasion_key,
+      reaction,
+      reactedAt: row.reacted_at ?? row.sent_at,
+    });
+  }
+
+  reactions.sort((a, b) => b.reactedAt.localeCompare(a.reactedAt));
 
   return {
     totalWriters: writersCount ?? 0,

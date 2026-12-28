@@ -11,11 +11,13 @@ import {
 interface LetterReactionsProps {
   letterId: string;
   initialReaction: LetterReaction | null;
+  endpoint?: string;
 }
 
 export function LetterReactions({
   letterId,
   initialReaction,
+  endpoint,
 }: LetterReactionsProps) {
   const [selected, setSelected] = useState<LetterReaction | null>(
     initialReaction
@@ -34,11 +36,14 @@ export function LetterReactions({
     setError(null);
 
     try {
-      const response = await fetch(`/api/letters/${letterId}/reaction`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ reaction }),
-      });
+      const response = await fetch(
+        endpoint ?? `/api/letters/${letterId}/reaction`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ reaction }),
+        }
+      );
 
       if (!response.ok) {
         const data = (await response.json().catch(() => ({}))) as {

@@ -128,3 +128,7 @@ export const POMPOM_OCCASIONS: readonly PompomOccasion[] = [
 export function getOccasionForDate(isoDate: string): PompomOccasion | null {
   return POMPOM_OCCASIONS.find((o) => o.date === isoDate) ?? null;
 }
+
+export function getOccasionByKey(key: string): PompomOccasion | null {
+  return POMPOM_OCCASIONS.find((o) => o.key === key) ?? null;
+}

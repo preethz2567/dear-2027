@@ -415,10 +415,15 @@ export function renderPompomOccasionEmail(params: {
   name: string;
   occasion: PompomOccasion;
   scheduleUrl: string;
+  occasionUrl?: string;
   unsubscribeUrl: string;
   siteUrl: string;
   avatarFile?: AvatarFile | null;
 }): { html: string; text: string } {
+  const ctaUrl = params.occasionUrl ?? params.scheduleUrl;
+  const ctaLabel = params.occasionUrl
+    ? "Open in Dear 2027"
+    : "View your 2027 letters";
   const formattedDate = formatEmailDate(params.occasion.date);
   const tapeUrl = `${params.siteUrl}/stickers/gingham-tape.png`;
   const avatarUrl = params.avatarFile
@@ -456,8 +461,8 @@ export function renderPompomOccasionEmail(params: {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
       <tr>
         <td align="center" style="padding:14px 0 6px 0;">
-          <a href="${escapeHtml(params.scheduleUrl)}" style="display:inline-block;background-color:#23395D;color:#FFFAF0;border:2px solid #23395D;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:800;text-decoration:none;">
-            View your 2027 letters
+          <a href="${escapeHtml(ctaUrl)}" style="display:inline-block;background-color:#23395D;color:#FFFAF0;border:2px solid #23395D;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:800;text-decoration:none;">
+            ${escapeHtml(ctaLabel)}
           </a>
         </td>
       </tr>
@@ -476,7 +481,7 @@ export function renderPompomOccasionEmail(params: {
     "",
     cleanedBody,
     "",
-    `View your 2027 letters: ${params.scheduleUrl}`,
+    `${ctaLabel}: ${ctaUrl}`,
     "---",
     `Unsubscribe or delete your data: ${params.unsubscribeUrl}`,
     `Something not working? Write to the creator: ${CREATOR_MAILTO}`,
@@ -499,11 +504,13 @@ export async function sendPompomOccasionEmail(params: {
 
   const siteUrl = getSiteUrl();
   const scheduleUrl = `${siteUrl}/write/result/${params.writerId}`;
+  const occasionUrl = `${siteUrl}/occasion/${encodeURIComponent(params.occasion.key)}`;
   const unsubscribeUrl = buildUnsubscribeUrl(params.writerId);
   const { html, text } = renderPompomOccasionEmail({
     name: params.name,
     occasion: params.occasion,
     scheduleUrl,
+    occasionUrl,
     unsubscribeUrl,
     siteUrl,
     avatarFile: params.avatarFile,
