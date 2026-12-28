@@ -284,12 +284,16 @@ export function WriteForm() {
               htmlFor="note"
               className="font-sans text-sm font-extrabold text-[#1E1B18]"
             >
-              Your rough note
+              What do you want future you to hear?
             </label>
             <span className="font-sans text-xs font-bold text-[#1E1B18]/75">
               {note.length}/{MAX_NOTE_LENGTH}
             </span>
           </div>
+          <p className="mb-2 font-sans text-xs font-semibold leading-relaxed text-[#23395D]">
+            Share your hopes, worries, or reminders for 2027. Pompom will turn
+            this into 12 comforting letters sent to you throughout the year.
+          </p>
           <textarea
             ref={noteTextareaRef}
             id="note"
@@ -298,7 +302,7 @@ export function WriteForm() {
             maxLength={MAX_NOTE_LENGTH}
             value={note}
             onChange={(e) => handleNoteChange(e.target.value)}
-            placeholder="What is on your mind right now? What do you hope to remember in 2027?"
+            placeholder="Write what you want future you to hear throughout the year..."
             required
             style={{
               backgroundImage: LINED_PAPER_BG,

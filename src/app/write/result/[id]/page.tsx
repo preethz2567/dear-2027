@@ -135,10 +135,14 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
       <section aria-labelledby="schedule-heading" className="w-full">
         <h2
           id="schedule-heading"
-          className="mb-2.5 inline-block border-2 border-[#23395D] bg-[#FFFAF0] px-3 py-0.5 font-display text-xl text-[#23395D] shadow-[3px_3px_0_#23395D]"
+          className="mb-1.5 inline-block border-2 border-[#23395D] bg-[#FFFAF0] px-3 py-0.5 font-display text-xl text-[#23395D] shadow-[3px_3px_0_#23395D]"
         >
           Delivery stamps
         </h2>
+        <p className="mb-2.5 font-sans text-xs font-semibold text-[#23395D] sm:text-sm">
+          These are the dates when you&apos;ll be receiving your dose of
+          reassurance from Pompom in your inbox.
+        </p>
         <div className="grid grid-cols-4 gap-2 sm:grid-cols-6">
           {letters.map((letter) => (
             <div
