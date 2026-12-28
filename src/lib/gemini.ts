@@ -136,6 +136,84 @@ function isTimeoutOrTransientError(err: unknown): boolean {
   return false;
 }
 
+interface StructuredLetterFields {
+  greeting?: unknown;
+  opening?: unknown;
+  advice?: unknown;
+  quote?: unknown;
+  reassurance?: unknown;
+  signOff?: unknown;
+  body?: unknown;
+}
+
+const LETTER_PART_PROPERTIES = {
+  subject: { type: Type.STRING },
+  greeting: {
+    type: Type.STRING,
+    description: "Short greeting to the writer, e.g. 'Hey Preethi,'",
+  },
+  opening: {
+    type: Type.STRING,
+    description:
+      "2 sentences about something true in life at this point in the year (for example how January brings pressure to fix everything at once, or May gets loud with peer progress), spoken to them. Never mention weather or seasons.",
+  },
+  advice: {
+    type: Type.STRING,
+    description:
+      "3 or 4 sentences of one honest piece of advice on this letter's theme, with an everyday example.",
+  },
+  quote: {
+    type: Type.STRING,
+    description:
+      "One original line of your own (no quotes from real people, songs, or films).",
+  },
+  reassurance: {
+    type: Type.STRING,
+    description: "2 or 3 sentences that reaffirm them.",
+  },
+  signOff: {
+    type: Type.STRING,
+    description:
+      "Short sign-off as yourself (e.g. 'From you,\\nName' or 'With love,\\nName'), never 'Your brother'.",
+  },
+};
+
+function formatQuotedLine(raw: string): string {
+  const trimmed = raw.trim().replace(/^["'“”‘’]+|["'“”‘’]+$/g, "").trim();
+  return trimmed ? `"${trimmed}"` : "";
+}
+
+export function assembleStructuredLetter(
+  fields: StructuredLetterFields,
+  fallbackName: string
+): string {
+  const opening = typeof fields.opening === "string" ? fields.opening.trim() : "";
+  const advice = typeof fields.advice === "string" ? fields.advice.trim() : "";
+  const quoteRaw = typeof fields.quote === "string" ? fields.quote.trim() : "";
+  const reassurance =
+    typeof fields.reassurance === "string" ? fields.reassurance.trim() : "";
+
+  if (opening && advice && quoteRaw && reassurance) {
+    const greeting =
+      typeof fields.greeting === "string" && fields.greeting.trim()
+        ? fields.greeting.trim()
+        : `Hey ${fallbackName},`;
+    const signOff =
+      typeof fields.signOff === "string" && fields.signOff.trim()
+        ? fields.signOff.trim()
+        : `From you,\n${fallbackName}`;
+    const quotedLine = formatQuotedLine(quoteRaw);
+
+    return normalizeLetterBody(
+      [greeting, opening, advice, quotedLine, reassurance, signOff]
+        .filter(Boolean)
+        .join("\n\n")
+    );
+  }
+
+  return typeof fields.body === "string" ? normalizeLetterBody(fields.body) : "";
+}
+
 async function requestSingleLetter(
   ai: GoogleGenAI,
   model: string,
@@ -153,14 +231,18 @@ async function requestSingleLetter(
         type: Type.OBJECT,
         properties: {
           distress: { type: Type.BOOLEAN },
-          subject: { type: Type.STRING },
-          body: {
-            type: Type.STRING,
-            description:
-              "110 to 140 words in 3 short paragraphs separated by \\n\\n, adding detail on the 1 or 2 chosen things (funny side, why it matters, one small step), matching the note's opening, slang, and language mix.",
-          },
+          ...LETTER_PART_PROPERTIES,
         },
-        required: ["distress", "subject", "body"],
+        required: [
+          "distress",
+          "subject",
+          "greeting",
+          "opening",
+          "advice",
+          "quote",
+          "reassurance",
+          "signOff",
+        ],
       },
     },
   });
@@ -168,10 +250,9 @@ async function requestSingleLetter(
   const text = response.text?.trim();
   if (!text) return { ok: false, error: FALLBACK_ERROR_MESSAGE };
 
-  const parsed = JSON.parse(text) as {
+  const parsed = JSON.parse(text) as StructuredLetterFields & {
     distress?: unknown;
     subject?: unknown;
-    body?: unknown;
   };
 
   if (parsed.distress === true) {
@@ -181,8 +262,7 @@ async function requestSingleLetter(
 
   const subject =
     typeof parsed.subject === "string" ? parsed.subject.trim() : "";
-  const body =
-    typeof parsed.body === "string" ? normalizeLetterBody(parsed.body) : "";
+  const body = assembleStructuredLetter(parsed, name);
 
   if (!subject || !body) return { ok: false, error: FALLBACK_ERROR_MESSAGE };
   return { ok: true, subject, body };
@@ -213,14 +293,18 @@ async function requestBatchLetters(
               type: Type.OBJECT,
               properties: {
                 sendDate: { type: Type.STRING },
-                subject: { type: Type.STRING },
-                body: {
-                  type: Type.STRING,
-                  description:
-                    "110 to 140 words in 3 short paragraphs separated by \\n\\n, adding detail on the 1 or 2 chosen things (funny side, why it matters, one small step), matching the note's opening, slang, and language mix.",
-                },
+                ...LETTER_PART_PROPERTIES,
               },
-              required: ["sendDate", "subject", "body"],
+              required: [
+                "sendDate",
+                "subject",
+                "greeting",
+                "opening",
+                "advice",
+                "quote",
+                "reassurance",
+                "signOff",
+              ],
             },
           },
         },
@@ -234,7 +318,9 @@ async function requestBatchLetters(
 
   const parsed = JSON.parse(text) as {
     distress?: unknown;
-    letters?: Array<{ sendDate?: unknown; subject?: unknown; body?: unknown }>;
+    letters?: Array<
+      StructuredLetterFields & { sendDate?: unknown; subject?: unknown }
+    >;
   };
 
   if (parsed.distress === true) {
@@ -261,8 +347,7 @@ async function requestBatchLetters(
     if (!item) continue;
     const subject =
       typeof item.subject === "string" ? item.subject.trim() : "";
-    const body =
-      typeof item.body === "string" ? normalizeLetterBody(item.body) : "";
+    const body = assembleStructuredLetter(item, name);
     if (subject && body) {
       mapped.push({ sendDate: sendDates[i], subject, body });
     }
@@ -284,19 +369,16 @@ const DISALLOWED_LETTER_PATTERNS: Array<{ label: string; regex: RegExp }> = [
   { label: "invented memory (I remember)", regex: /\bi remember\b/i },
   { label: "invented habit (like you usually do)", regex: /\blike you usually do\b/i },
   { label: "invented outcome (you survived)", regex: /\byou survived\b/i },
+  { label: "signed as Your brother", regex: /\byour brother\b/i },
+  {
+    label: "disallowed AI word (you mentioned / journey / data / timeline)",
+    regex: /\b(?:you mentioned|journey|data|timeline)\b/i,
+  },
   {
     label: "insult or threat",
     regex: /\b(?:thappad|slap you|kuch nahi hone wala|nothing will come of you)\b/i,
   },
 ];
-
-export const MIN_LETTER_WORDS = 90;
-
-export function countLetterWords(body: string): number {
-  const trimmed = body.trim();
-  if (!trimmed) return 0;
-  return trimmed.split(/\s+/).length;
-}
 
 export function findDisallowedLetterPattern(body: string): string | null {
   for (const entry of DISALLOWED_LETTER_PATTERNS) {
@@ -308,28 +390,20 @@ export function findDisallowedLetterPattern(body: string): string | null {
 }
 
 function findLetterQualityIssue(body: string): string | null {
-  const disallowed = findDisallowedLetterPattern(body);
-  if (disallowed) return disallowed;
-  if (countLetterWords(body) < MIN_LETTER_WORDS) {
-    return `too short (${countLetterWords(body)} words, minimum ${MIN_LETTER_WORDS})`;
-  }
-  return null;
+  return findDisallowedLetterPattern(body);
 }
 
 function buildRetryCorrectionNote(issue: string): string {
-  if (issue.startsWith("too short")) {
-    return "IMPORTANT: Your previous draft was under 90 words. Expand it to 110 to 140 words in 3 short paragraphs by adding detail about the 1 or 2 chosen things (the funny side, why it matters, and one small step), without adding extra topics or generic motivation.";
-  }
-  return `IMPORTANT: Your previous draft used a disallowed phrase ("${issue}"). Rewrite cleanly without it or any other invented memory or insult, keeping 110 to 140 words.`;
+  return `IMPORTANT: Your previous draft used a disallowed word or phrase ("${issue}"). Rewrite cleanly without it.`;
 }
 
 function buildVoiceAndStyleRules(name: string): string[] {
   return [
-    `Write as ${name} to yourself. Open the way "Your note" opens ("Yo" stays "Yo") and keep its exact language mix, script, and slang.`,
-    "Sound like a brother who's on your side: short sentences, contractions, one light joke, and one small thing to do today.",
-    "Length: 110 to 140 words in 3 short paragraphs separated by \\n\\n, plus a short sign-off with your name on its own line. Add detail about the 1 or 2 chosen things (the funny side, why it matters, one small step), not extra topics or generic motivation. No em dashes.",
-    "Include one original line worth remembering (no quotes, song lyrics, or film lines).",
-    "Only use facts from the note. No 'remember when' or 'like you usually do'. For anything that may have happened since, ask or say 'if'.",
+    `Write as ${name} to yourself in the same language as "Your note" below. Speak directly as "I" to "you" in plain everyday words.`,
+    `Match the warmth and shape of this example, but copy NONE of its words: "Hey, Something you try this year may not work out. I won't pretend that doesn't hurt. Let it hurt for a while. Then look at it carefully. A rejection tells you one door stayed shut on one day. It doesn't tell you what you're worth. 'A fall is a moment. Staying down is a choice.' When you're ready, take what it taught you and leave the shame behind."`,
+    "No jokes, no teasing, no hype, and no therapy-speak (never 'take a deep breath' or 'be gentle with yourself'). Never say 'you mentioned', 'journey', 'data', or 'timeline'. No em dashes.",
+    `Fill each structured field cleanly: greeting, opening (2 sentences about something true in life at this point in the year, never weather or seasons), advice (3 or 4 sentences of one honest piece of advice with an everyday example), quote (one original line, no quotes from real people/songs/films), reassurance (2 or 3 sentences that reaffirm them), and signOff (e.g. "From you,\\n${name}" or "With love,\\n${name}", NEVER "Your brother").`,
+    "Use \"Your note\" only as background, not a checklist. Never invent facts, past events, or outcomes; for anything that may have happened since the note, ask or say 'if'.",
   ];
 }
 
@@ -374,9 +448,9 @@ export async function generateAllLetters(params: {
   const prompt = [
     ...buildVoiceAndStyleRules(params.name),
     "",
-    `Task: Write ${params.sendDates.length} letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
+    `Task: Write ${params.sendDates.length} letters to ${params.name} through 2027 on these dates: ${params.sendDates.join(", ")}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to [].",
-    "Focus each letter on only 1 or 2 things from the note, rotating so all are covered across the year, never the same pair twice in a row. Vary subjects and openings. Proofread before returning.",
+    "Give each letter a different life theme (patience, comparison, failure, rest, family, courage, gratitude, consistency, and so on). Mention a specific detail from \"Your note\" in only a few letters, and never the same detail twice. Vary subjects and openings. Proofread before returning.",
     "",
     `Your note: ${params.note}`,
   ].join("\n");
