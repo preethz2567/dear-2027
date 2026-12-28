@@ -4,9 +4,9 @@ import { buildSupportMessage, detectSeriousDistress } from "./distress";
 export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
 export const GEMINI_FALLBACK_MODEL = "gemini-3.5-flash-lite";
 
-const REQUEST_TIMEOUT_MS = 20000;
-const BATCH_REQUEST_TIMEOUT_MS = 18000;
-const BATCH_TOTAL_BUDGET_MS = 45000;
+const REQUEST_TIMEOUT_MS = 25000;
+const BATCH_REQUEST_TIMEOUT_MS = 35000;
+const BATCH_TOTAL_BUDGET_MS = 90000;
 const BATCH_PRIMARY_RETRIES = 2; // 3 total attempts on gemini-3.8-flash
 const BATCH_RETRY_DELAY_MS = 1000;
 const FALLBACK_ERROR_MESSAGE =
@@ -157,7 +157,7 @@ async function requestSingleLetter(
           body: {
             type: Type.STRING,
             description:
-              "2 or 3 short paragraphs separated by \\n\\n in the exact language, slang, and tone of the note, ending with one short sign-off.",
+              "110 to 140 words in 3 short paragraphs separated by \\n\\n, adding detail on the 1 or 2 chosen things (funny side, why it matters, one small step), matching the note's opening, slang, and language mix.",
           },
         },
         required: ["distress", "subject", "body"],
@@ -217,7 +217,7 @@ async function requestBatchLetters(
                 body: {
                   type: Type.STRING,
                   description:
-                    "2 or 3 short paragraphs separated by \\n\\n in the exact language, slang, and tone of the note, ending with one short sign-off.",
+                    "110 to 140 words in 3 short paragraphs separated by \\n\\n, adding detail on the 1 or 2 chosen things (funny side, why it matters, one small step), matching the note's opening, slang, and language mix.",
                 },
               },
               required: ["sendDate", "subject", "body"],
@@ -279,10 +279,65 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+const DISALLOWED_LETTER_PATTERNS: Array<{ label: string; regex: RegExp }> = [
+  { label: "invented memory (remember when)", regex: /\bremember when\b/i },
+  { label: "invented memory (I remember)", regex: /\bi remember\b/i },
+  { label: "invented habit (like you usually do)", regex: /\blike you usually do\b/i },
+  { label: "invented outcome (you survived)", regex: /\byou survived\b/i },
+  {
+    label: "insult or threat",
+    regex: /\b(?:thappad|slap you|kuch nahi hone wala|nothing will come of you)\b/i,
+  },
+];
+
+export const MIN_LETTER_WORDS = 90;
+
+export function countLetterWords(body: string): number {
+  const trimmed = body.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+export function findDisallowedLetterPattern(body: string): string | null {
+  for (const entry of DISALLOWED_LETTER_PATTERNS) {
+    if (entry.regex.test(body)) {
+      return entry.label;
+    }
+  }
+  return null;
+}
+
+function findLetterQualityIssue(body: string): string | null {
+  const disallowed = findDisallowedLetterPattern(body);
+  if (disallowed) return disallowed;
+  if (countLetterWords(body) < MIN_LETTER_WORDS) {
+    return `too short (${countLetterWords(body)} words, minimum ${MIN_LETTER_WORDS})`;
+  }
+  return null;
+}
+
+function buildRetryCorrectionNote(issue: string): string {
+  if (issue.startsWith("too short")) {
+    return "IMPORTANT: Your previous draft was under 90 words. Expand it to 110 to 140 words in 3 short paragraphs by adding detail about the 1 or 2 chosen things (the funny side, why it matters, and one small step), without adding extra topics or generic motivation.";
+  }
+  return `IMPORTANT: Your previous draft used a disallowed phrase ("${issue}"). Rewrite cleanly without it or any other invented memory or insult, keeping 110 to 140 words.`;
+}
+
+function buildVoiceAndStyleRules(name: string): string[] {
+  return [
+    `Write as ${name} to yourself. Open the way "Your note" opens ("Yo" stays "Yo") and keep its exact language mix, script, and slang.`,
+    "Sound like a brother who's on your side: short sentences, contractions, one light joke, and one small thing to do today.",
+    "Length: 110 to 140 words in 3 short paragraphs separated by \\n\\n, plus a short sign-off with your name on its own line. Add detail about the 1 or 2 chosen things (the funny side, why it matters, one small step), not extra topics or generic motivation. No em dashes.",
+    "Include one original line worth remembering (no quotes, song lyrics, or film lines).",
+    "Only use facts from the note. No 'remember when' or 'like you usually do'. For anything that may have happened since, ask or say 'if'.",
+  ];
+}
+
 export async function generateAllLetters(params: {
   name: string;
   note: string;
   sendDates: string[];
+  totalBudgetMs?: number;
 }): Promise<BatchLettersResult> {
   if (typeof window !== "undefined") {
     throw new Error("Gemini client must not be used in the browser.");
@@ -317,26 +372,23 @@ export async function generateAllLetters(params: {
   });
 
   const prompt = [
-    `TOP RULE: MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body. Never flatten it into formal English.`,
-    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Use natural contractions and your own voice. Do not use em dashes.",
-    `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
+    ...buildVoiceAndStyleRules(params.name),
     "",
-    `Task: Write ${params.sendDates.length} short letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
-    "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to []. Otherwise set `distress` to false.",
-    "- Plan a different focus and angle for each letter, covering every point in your note evenly, plus a couple of letters that are just encouragement.",
-    "- Move the year forward naturally (mentioning months in only a few letters). Never invent results or assume success, and never copy sentences verbatim from your note.",
-    "- Vary subjects, openings, and lengths. Proofread spelling before returning.",
+    `Task: Write ${params.sendDates.length} letters to yourself through 2027 on these dates: ${params.sendDates.join(", ")}.`,
+    "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and `letters` to [].",
+    "Focus each letter on only 1 or 2 things from the note, rotating so all are covered across the year, never the same pair twice in a row. Vary subjects and openings. Proofread before returning.",
     "",
     `Your note: ${params.note}`,
   ].join("\n");
 
   const batchStartedAt = Date.now();
+  const totalBudgetMs = params.totalBudgetMs ?? BATCH_TOTAL_BUDGET_MS;
   let shouldFallback = false;
 
   // Retry gemini-3.8-flash a few times within the Vercel time budget before falling back
   for (let attempt = 0; attempt <= BATCH_PRIMARY_RETRIES; attempt += 1) {
     const elapsedTotal = Date.now() - batchStartedAt;
-    const remainingBudget = BATCH_TOTAL_BUDGET_MS - elapsedTotal;
+    const remainingBudget = totalBudgetMs - elapsedTotal;
     if (remainingBudget < 10_000) {
       shouldFallback = true;
       break;
@@ -345,7 +397,7 @@ export async function generateAllLetters(params: {
     const attemptTimeout = Math.min(BATCH_REQUEST_TIMEOUT_MS, remainingBudget);
     const startMs = Date.now();
     try {
-      const result = await requestBatchLetters(
+      let result = await requestBatchLetters(
         ai,
         GEMINI_FLASH_MODEL,
         prompt,
@@ -353,6 +405,28 @@ export async function generateAllLetters(params: {
         params.sendDates,
         attemptTimeout
       );
+      if (result.ok && !result.distress) {
+        const issue = result.letters
+          .map((l) => findLetterQualityIssue(l.body))
+          .find((m): m is string => m !== null);
+        if (issue) {
+          console.warn(
+            `Gemini batch failed quality check ("${issue}"), retrying once.`
+          );
+          const retryPrompt = `${prompt}\n\n${buildRetryCorrectionNote(issue)}`;
+          const retryResult = await requestBatchLetters(
+            ai,
+            GEMINI_FLASH_MODEL,
+            retryPrompt,
+            params.name,
+            params.sendDates,
+            attemptTimeout
+          );
+          if (retryResult.ok) {
+            result = retryResult;
+          }
+        }
+      }
       const elapsedMs = Date.now() - startMs;
       if (result.ok) {
         console.info(
@@ -389,7 +463,7 @@ export async function generateAllLetters(params: {
     const fallbackTimeout = Math.max(10_000, Math.min(BATCH_REQUEST_TIMEOUT_MS, remainingBudget));
     const startMs = Date.now();
     try {
-      const fallbackResult = await requestBatchLetters(
+      let fallbackResult = await requestBatchLetters(
         ai,
         GEMINI_FALLBACK_MODEL,
         prompt,
@@ -397,6 +471,28 @@ export async function generateAllLetters(params: {
         params.sendDates,
         fallbackTimeout
       );
+      if (fallbackResult.ok && !fallbackResult.distress) {
+        const issue = fallbackResult.letters
+          .map((l) => findLetterQualityIssue(l.body))
+          .find((m): m is string => m !== null);
+        if (issue) {
+          console.warn(
+            `Gemini fallback batch failed quality check ("${issue}"), retrying once.`
+          );
+          const retryPrompt = `${prompt}\n\n${buildRetryCorrectionNote(issue)}`;
+          const retryResult = await requestBatchLetters(
+            ai,
+            GEMINI_FALLBACK_MODEL,
+            retryPrompt,
+            params.name,
+            params.sendDates,
+            fallbackTimeout
+          );
+          if (retryResult.ok) {
+            fallbackResult = retryResult;
+          }
+        }
+      }
       const elapsedMs = Date.now() - startMs;
       if (fallbackResult.ok) {
         console.info(
@@ -461,13 +557,11 @@ export async function generatePreviewLetter(params: {
       : null;
 
   const prompt = [
-    `TOP RULE: MIRROR THE NOTE'S EXACT LANGUAGE & VOICE: You are ${params.name} talking to yourself. Match the exact language, script, slang, and teasing/casual/warm tone of "Your note" below. If the note is plain English, reply in plain English. If the note mixes two languages (like Tamil + English or Hindi + English), keep that exact mix and slang in both subject and body. Never flatten it into formal English.`,
-    "NEVER write 'Dear future me' or stiff phrases like 'let us' unless the note itself talks that way. Do not use em dashes.",
-    `FORMAT: Write short lines in 2 or 3 small paragraphs separated by blank lines (\\n\\n), ending with a natural sign-off that includes your name (${params.name}) on its own line.`,
+    ...buildVoiceAndStyleRules(params.name),
     "",
     `Task: Write letter ${letterNumber} of ${totalLetters} to yourself for ${params.sendDate}.`,
     "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and leave `subject` and `body` empty.",
-    "Pick one focus from your note (or simple encouragement), move the year forward without inventing results, and never copy sentences verbatim from your note.",
+    "Move the year forward without inventing results or copying sentences verbatim from your note.",
     previousSubjects,
     "Proofread spelling before returning.",
     `Your note: ${params.note}`,
@@ -478,7 +572,25 @@ export async function generatePreviewLetter(params: {
   for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
     const startMs = Date.now();
     try {
-      const result = await requestSingleLetter(ai, model, prompt, params.name);
+      let result = await requestSingleLetter(ai, model, prompt, params.name);
+      if (result.ok) {
+        const issue = findLetterQualityIssue(result.body);
+        if (issue) {
+          console.warn(
+            `Gemini preview (${model}) failed quality check ("${issue}"), retrying once.`
+          );
+          const retryPrompt = `${prompt}\n\n${buildRetryCorrectionNote(issue)}`;
+          const retryResult = await requestSingleLetter(
+            ai,
+            model,
+            retryPrompt,
+            params.name
+          );
+          if (retryResult.ok) {
+            result = retryResult;
+          }
+        }
+      }
       const elapsedMs = Date.now() - startMs;
       if (result.ok) {
         console.info(`Gemini preview generated (${model}) in ${elapsedMs}ms`);

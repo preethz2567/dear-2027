@@ -12,7 +12,8 @@ import { getSupabaseServerClient } from "@/lib/supabase";
 export const maxDuration = 60;
 
 const MAX_EMAILS_PER_RUN = 90;
-const MAX_BACKFILL_WRITERS_PER_RUN = 3;
+const MAX_BACKFILL_WRITERS_PER_RUN = 2;
+const MAX_BACKFILL_LETTERS_PER_WRITER = 6;
 const TIME_BUDGET_MS = 45_000;
 const CLAIM_TTL_MS = 60 * 60 * 1000; // 1 hour
 const SEND_DELAY_MS = 120;
@@ -312,7 +313,9 @@ export async function GET(request: NextRequest) {
 
           const existing = byWriter.get(writer.id);
           if (existing) {
-            existing.rows.push({ id: row.id, send_date: row.send_date });
+            if (existing.rows.length < MAX_BACKFILL_LETTERS_PER_WRITER) {
+              existing.rows.push({ id: row.id, send_date: row.send_date });
+            }
           } else if (byWriter.size < MAX_BACKFILL_WRITERS_PER_RUN) {
             byWriter.set(writer.id, {
               name: writer.name,
@@ -323,12 +326,14 @@ export async function GET(request: NextRequest) {
         }
 
         for (const [writerId, group] of byWriter.entries()) {
-          if (Date.now() - startedAt >= TIME_BUDGET_MS) break;
+          const remainingBudgetMs = TIME_BUDGET_MS - (Date.now() - startedAt);
+          if (remainingBudgetMs <= 5_000) break;
 
           const batch = await generateAllLetters({
             name: group.name,
             note: group.note,
             sendDates: group.rows.map((r) => r.send_date),
+            totalBudgetMs: remainingBudgetMs,
           });
 
           if (!batch.ok) {

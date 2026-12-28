@@ -25,6 +25,7 @@ vi.mock("@google/genai", () => {
 import {
   buildBackupLetter,
   detectBackupLanguage,
+  findDisallowedLetterPattern,
   generateAllLetters,
   generateLetterForDelivery,
   generatePreviewLetter,
@@ -70,6 +71,8 @@ describe("detectBackupLanguage and buildBackupLetter", () => {
   });
 });
 
+const CLEAN_LONG_BODY = `Hey Alex,\n\n${Array.from({ length: 100 }, () => "word").join(" ")}\n\nAlex`;
+
 describe("generateAllLetters and generatePreviewLetter", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -88,12 +91,12 @@ describe("generateAllLetters and generatePreviewLetter", () => {
           {
             sendDate: "2027-01-05",
             subject: "Fresh start",
-            body: "2027-01-05\n\nHey Alex, let's build.\n\nAlex",
+            body: `2027-01-05\n\n${CLEAN_LONG_BODY}`,
           },
           {
             sendDate: "2027-02-05",
             subject: "Checking in",
-            body: "2027-02-05\n\nHey Alex, still at it?\n\nAlex",
+            body: `2027-02-05\n\n${CLEAN_LONG_BODY}`,
           },
         ],
       }),
@@ -128,7 +131,7 @@ describe("generateAllLetters and generatePreviewLetter", () => {
             {
               sendDate: "2027-01-05",
               subject: "Start",
-              body: "2027-01-05\n\nHey Alex.\n\nAlex",
+              body: `2027-01-05\n\n${CLEAN_LONG_BODY}`,
             },
           ],
         }),
@@ -214,5 +217,133 @@ describe("generateAllLetters and generatePreviewLetter", () => {
     const cleaned = normalizeLetterBody(raw);
     expect(cleaned).not.toContain("Warmly,");
     expect(cleaned).toContain("With love, your past self");
+  });
+
+  it("detects invented memories and insults and retries once", async () => {
+    expect(findDisallowedLetterPattern("Remember when we used to skip?")).toBe(
+      "invented memory (remember when)"
+    );
+    expect(findDisallowedLetterPattern("Like you usually do every Monday.")).toBe(
+      "invented habit (like you usually do)"
+    );
+    expect(findDisallowedLetterPattern("You survived a tough year.")).toBe(
+      "invented outcome (you survived)"
+    );
+    expect(findDisallowedLetterPattern("I remember last Tuesday.")).toBe(
+      "invented memory (I remember)"
+    );
+    expect(findDisallowedLetterPattern("Sach me thappad padega.")).toBe(
+      "insult or threat"
+    );
+    expect(
+      findDisallowedLetterPattern("Yo, if this week felt heavy, close the tab.")
+    ).toBeNull();
+
+    mockGenerateContent
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          subject: "Draft 1",
+          body: "Yo Alex,\n\nRemember when we skipped the gym?\n\nAlex",
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          subject: "Draft 2",
+          body: CLEAN_LONG_BODY,
+        }),
+      });
+
+    const preview = await generatePreviewLetter({
+      name: "Alex",
+      note: "Finish portfolio",
+      sendDate: "2027-02-01",
+    });
+
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+    expect(preview).toEqual({
+      ok: true,
+      subject: "Draft 2",
+      body: CLEAN_LONG_BODY,
+    });
+
+    vi.clearAllMocks();
+    mockGenerateContent
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          letters: [
+            {
+              sendDate: "2027-03-01",
+              subject: "Bad batch",
+              body: "Hey Alex,\n\nYou survived January!\n\nAlex",
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          letters: [
+            {
+              sendDate: "2027-03-01",
+              subject: "Clean batch",
+              body: CLEAN_LONG_BODY,
+            },
+          ],
+        }),
+      });
+
+    const batch = await generateAllLetters({
+      name: "Alex",
+      note: "Finish portfolio",
+      sendDates: ["2027-03-01"],
+    });
+
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+    expect(batch.ok).toBe(true);
+    if (batch.ok) {
+      expect(batch.letters[0].subject).toBe("Clean batch");
+    }
+
+    vi.clearAllMocks();
+    mockGenerateContent
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          letters: [
+            {
+              sendDate: "2027-04-01",
+              subject: "Too short",
+              body: "Yo Alex,\n\nJust 10 words here.\n\nAlex",
+            },
+          ],
+        }),
+      })
+      .mockResolvedValueOnce({
+        text: JSON.stringify({
+          distress: false,
+          letters: [
+            {
+              sendDate: "2027-04-01",
+              subject: "Expanded",
+              body: CLEAN_LONG_BODY,
+            },
+          ],
+        }),
+      });
+
+    const expandedBatch = await generateAllLetters({
+      name: "Alex",
+      note: "Finish portfolio",
+      sendDates: ["2027-04-01"],
+    });
+
+    expect(mockGenerateContent).toHaveBeenCalledTimes(2);
+    expect(expandedBatch.ok).toBe(true);
+    if (expandedBatch.ok) {
+      expect(expandedBatch.letters[0].subject).toBe("Expanded");
+    }
   });
 });

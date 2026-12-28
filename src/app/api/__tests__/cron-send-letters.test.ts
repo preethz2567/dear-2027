@@ -406,7 +406,7 @@ describe("GET /api/cron/send-letters", () => {
     expect(mockSendLetterEmail).toHaveBeenCalledTimes(1);
   });
 
-  it("backfills empty future letters with one batch call per writer (max 3 writers) and never overwrites existing text", async () => {
+  it("backfills empty future letters with one batch call per writer (max 2 writers) and never overwrites existing text", async () => {
     mockQueryDueLetters.mockResolvedValue({ data: [], error: null });
     mockCountRemaining.mockResolvedValue({ count: 0, error: null });
     mockQueryEmptyFutureLetters.mockResolvedValue({
@@ -487,13 +487,14 @@ describe("GET /api/cron/send-letters", () => {
     expect(res.status).toBe(200);
     const json = await res.json();
 
-    expect(json.backfilledWriters).toBe(3);
-    expect(json.backfilledLetters).toBe(4);
-    expect(mockGenerateAllLetters).toHaveBeenCalledTimes(3);
+    expect(json.backfilledWriters).toBe(2);
+    expect(json.backfilledLetters).toBe(3);
+    expect(mockGenerateAllLetters).toHaveBeenCalledTimes(2);
     expect(mockGenerateAllLetters).toHaveBeenNthCalledWith(1, {
       name: "Asha",
       note: "Note 1",
       sendDates: ["2027-03-01", "2027-04-01"],
+      totalBudgetMs: expect.any(Number),
     });
     expect(mockUpdateLetter).not.toHaveBeenCalledWith(
       "w1-existing",

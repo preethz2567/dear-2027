@@ -85,12 +85,14 @@ export default function Home(props: HomeProps) {
         </HandDrawnTitle>
 
         <p className="mt-2 text-base font-semibold text-[#23395D] sm:text-lg">
-          Your letters arrive through 2027.
+          One note now. Little reminders all year.
         </p>
 
         <p className="mt-2 max-w-md text-sm leading-relaxed text-[#1E1B18]">
-          Write one rough note about your hopes, plans, or life right now.{" "}
-          {MASCOT_NAME} will travel with you all year, carrying your letters.
+          Write just one note about how you want 2027 to feel and who
+          you&apos;re becoming. Like a gentle tap on the shoulder, {MASCOT_NAME}{" "}
+          will send you warm words of reassurance from past you for the rest of
+          the year.
         </p>
 
         <div className="my-4 flex items-center justify-center">
