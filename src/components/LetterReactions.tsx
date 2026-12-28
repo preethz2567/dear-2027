@@ -2,7 +2,11 @@
 
 import { useState } from "react";
 import { ReactionIcon } from "@/components/ReactionIcon";
-import { REACTION_OPTIONS, type LetterReaction } from "@/lib/reactions";
+import {
+  getReactionLabel,
+  REACTION_OPTIONS,
+  type LetterReaction,
+} from "@/lib/reactions";
 
 interface LetterReactionsProps {
   letterId: string;
@@ -17,6 +21,7 @@ export function LetterReactions({
     initialReaction
   );
   const [saving, setSaving] = useState(false);
+  const [justSaved, setJustSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleSelect(reaction: LetterReaction) {
@@ -25,6 +30,7 @@ export function LetterReactions({
     const previous = selected;
     setSelected(reaction);
     setSaving(true);
+    setJustSaved(false);
     setError(null);
 
     try {
@@ -40,7 +46,10 @@ export function LetterReactions({
         };
         setSelected(previous);
         setError(data.error ?? "Could not save your reaction.");
+        return;
       }
+
+      setJustSaved(true);
     } catch {
       setSelected(previous);
       setError("Network error. Please try again.");
@@ -77,7 +86,7 @@ export function LetterReactions({
               onClick={() => void handleSelect(option.key)}
               className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border-2 px-3 py-3 text-center font-sans text-xs font-extrabold transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] disabled:cursor-not-allowed motion-reduce:transition-none sm:text-sm ${
                 isSelected
-                  ? "-translate-y-0.5 border-[#23395D] bg-[#23395D] text-[#FFFAF0] shadow-[3px_3px_0_#1E1B18]"
+                  ? "-translate-y-0.5 border-[#23395D] bg-[#23395D] text-[#FFFAF0] ring-2 ring-[#E4483A] ring-offset-2 shadow-[3px_3px_0_#1E1B18]"
                   : "border-[#23395D] bg-[#FFFAF0] text-[#23395D] shadow-[2px_2px_0_#23395D] hover:-translate-y-0.5 hover:bg-[#DCE8F5]"
               }`}
             >
@@ -88,10 +97,23 @@ export function LetterReactions({
         })}
       </div>
 
+      <p
+        aria-live="polite"
+        className="mt-3 min-h-[1.25rem] text-center font-sans text-xs font-bold text-[#23395D]"
+      >
+        {saving
+          ? "Saving your reaction..."
+          : justSaved && selected
+            ? `Saved! You reacted "${getReactionLabel(selected)}".`
+            : selected
+              ? `Your reaction: ${getReactionLabel(selected)} (tap another to change)`
+              : ""}
+      </p>
+
       {error && (
         <p
           role="alert"
-          className="mt-3 text-center text-xs font-bold text-[#E4483A]"
+          className="mt-2 text-center text-xs font-bold text-[#E4483A]"
         >
           {error}
         </p>

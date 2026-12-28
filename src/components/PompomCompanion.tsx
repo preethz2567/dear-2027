@@ -12,6 +12,14 @@ const POMPOM_LINES = [
   "See you in your inbox soon!",
 ] as const;
 
+const TAP_CARD_COLORS = [
+  "bg-[#FFF6D6]",
+  "bg-[#FCE8EC]",
+  "bg-[#FFFAF0]",
+  "bg-[#DCE8F5]",
+  "bg-[#E8F4EC]",
+] as const;
+
 interface PompomCompanionProps {
   returnMessage: string;
 }
@@ -27,17 +35,19 @@ export function PompomCompanion({ returnMessage }: PompomCompanionProps) {
     );
   }
 
+  const cardBg =
+    lineIndex !== null
+      ? TAP_CARD_COLORS[lineIndex % TAP_CARD_COLORS.length]
+      : "bg-[#F2F7FC]";
+
   return (
-    <section
-      aria-label={`${MASCOT_NAME} status`}
-      className="flex w-full items-center gap-4 border-[3px] border-[#23395D] bg-[#F2F7FC] px-4 py-3 shadow-[4px_4px_0_#23395D] sm:px-6"
+    <button
+      type="button"
+      onClick={handleTap}
+      aria-label={`Tap ${MASCOT_NAME}`}
+      className={`flex w-full cursor-pointer items-center gap-4 border-[3px] border-[#23395D] ${cardBg} px-4 py-3 text-left shadow-[4px_4px_0_#23395D] transition-colors duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-6`}
     >
-      <button
-        type="button"
-        onClick={handleTap}
-        aria-label={`Tap ${MASCOT_NAME}`}
-        className="shrink-0 cursor-pointer rounded-xl p-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D]"
-      >
+      <span className="shrink-0 rounded-xl p-1">
         <Image
           key={hopKey}
           src="/stickers/hero-bunny.png"
@@ -48,21 +58,25 @@ export function PompomCompanion({ returnMessage }: PompomCompanionProps) {
             hopKey > 0 ? "animate-pompom-hop" : ""
           }`}
         />
-      </button>
+      </span>
 
-      <div className="min-w-0 flex-1 text-left">
+      <div className="min-w-0 flex-1">
         <p className="font-display text-2xl leading-tight text-[#23395D]">
           {returnMessage}
         </p>
         <p
           aria-live="polite"
-          className="mt-1 font-sans text-sm font-semibold text-[#1E1B18]"
+          className={`mt-1.5 inline-block rounded-lg px-2.5 py-1 font-sans text-sm font-bold ${
+            lineIndex !== null
+              ? "border-2 border-[#23395D] bg-[#FFFAF0] text-[#23395D] shadow-[2px_2px_0_#23395D]"
+              : "text-[#1E1B18]"
+          }`}
         >
           {lineIndex !== null
             ? POMPOM_LINES[lineIndex]
-            : `Tap ${MASCOT_NAME} to say hi!`}
+            : `Tap anywhere here to say hi to ${MASCOT_NAME}!`}
         </p>
       </div>
-    </section>
+    </button>
   );
 }
