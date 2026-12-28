@@ -45,31 +45,31 @@ export function PompomCompanion({ returnMessage }: PompomCompanionProps) {
       type="button"
       onClick={handleTap}
       aria-label={`Tap ${MASCOT_NAME}`}
-      className={`flex w-full cursor-pointer items-center gap-4 border-[3px] border-[#23395D] ${cardBg} px-4 py-3 text-left shadow-[4px_4px_0_#23395D] transition-colors duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-6`}
+      className={`flex w-full cursor-pointer items-center gap-3 border-[3px] border-[#23395D] ${cardBg} px-3.5 py-2.5 text-left shadow-[4px_4px_0_#23395D] transition-colors duration-200 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-5 sm:py-3`}
     >
-      <span className="shrink-0 rounded-xl p-1">
+      <span className="shrink-0 rounded-xl p-0.5">
         <Image
           key={hopKey}
           src="/stickers/hero-bunny.png"
           alt={`${MASCOT_NAME} the bunny`}
           width={96}
           height={153}
-          className={`h-20 w-auto select-none sm:h-24 ${
+          className={`h-14 w-auto select-none sm:h-16 ${
             hopKey > 0 ? "animate-pompom-hop" : ""
           }`}
         />
       </span>
 
       <div className="min-w-0 flex-1">
-        <p className="font-display text-2xl leading-tight text-[#23395D]">
+        <p className="font-display text-xl leading-tight text-[#23395D] sm:text-2xl">
           {returnMessage}
         </p>
         <p
           aria-live="polite"
-          className={`mt-1.5 inline-block rounded-lg px-2.5 py-1 font-sans text-sm font-bold ${
+          className={`mt-1 inline-block rounded-lg px-2 py-0.5 font-sans text-xs font-bold sm:text-sm ${
             lineIndex !== null
               ? "border-2 border-[#23395D] bg-[#FFFAF0] text-[#23395D] shadow-[2px_2px_0_#23395D]"
-              : "text-[#1E1B18]"
+              : "px-0 text-[#1E1B18]"
           }`}
         >
           {lineIndex !== null

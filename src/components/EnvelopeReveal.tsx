@@ -84,12 +84,12 @@ export function EnvelopeReveal({
 
   if (!opened) {
     return (
-      <div className="flex flex-col items-center py-6 text-center">
+      <div className="flex flex-col items-center py-2 text-center">
         <button
           type="button"
           onClick={handleOpen}
           aria-label="Open your letter from past you"
-          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-8 py-8 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none"
+          className="group cursor-pointer rounded-2xl border-[3px] border-dashed border-[#23395D] bg-[#FFFAF0] px-5 py-5 shadow-[5px_5px_0_#23395D] transition-transform hover:-translate-y-1 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#23395D] motion-reduce:transition-none sm:px-7 sm:py-6"
         >
           <Image
             src="/stickers/envelope-flowers.png"
@@ -97,9 +97,9 @@ export function EnvelopeReveal({
             width={220}
             height={220}
             priority
-            className="mx-auto h-40 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-48"
+            className="mx-auto h-28 w-auto transition-transform group-hover:rotate-2 motion-reduce:transition-none sm:h-36"
           />
-          <span className="mt-4 inline-block rounded-lg border-2 border-[#23395D] bg-[#23395D] px-5 py-2 font-sans text-base font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18]">
+          <span className="mt-3 inline-block rounded-lg border-2 border-[#23395D] bg-[#23395D] px-4 py-1.5 font-sans text-sm font-extrabold text-[#FFFDF8] shadow-[2px_2px_0_#1E1B18] sm:text-base">
             Tap to open your preview letter
           </span>
         </button>
@@ -149,16 +149,16 @@ export function EnvelopeReveal({
         </div>
       )}
 
-      <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-10 pt-8 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-10 sm:pb-12 sm:pt-10">
+      <article className="relative w-full border-[3px] border-[#23395D] bg-[#FFFAF0] px-5 pb-7 pt-6 shadow-[6px_6px_0_#23395D] transition-opacity duration-300 motion-reduce:transition-none sm:px-8 sm:pb-9 sm:pt-8">
       {/* Avatar as a postage stamp in the top-right corner */}
       {avatarFile && (
-        <div className="float-right mb-3 ml-4 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
+        <div className="float-right mb-2 ml-3 rotate-3 border-2 border-dashed border-[#E4483A] bg-[#FFFAF0] p-1 shadow-[2px_2px_0_#23395D]">
           <Image
             src={getAvatarSrc(avatarFile)}
             alt="Your chosen avatar stamp"
             width={68}
             height={68}
-            className="h-14 w-14 object-cover sm:h-16 sm:w-16"
+            className="h-12 w-12 object-cover sm:h-14 sm:w-14"
           />
         </div>
       )}
