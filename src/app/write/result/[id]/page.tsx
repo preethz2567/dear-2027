@@ -60,7 +60,7 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
   const { data: writer, error: writerError } = await supabase
     .from("writers")
-    .select("id, name, frequency, avatar")
+    .select("id, name, frequency, avatar, intro_subject, intro_body")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle();
@@ -84,7 +84,18 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
     letters.map((l) => l.send_date),
     todayKolkata
   );
-  const previewLetter = letters.find((letter) => letter.subject && letter.body);
+  const hasIntro = Boolean(writer.intro_subject && writer.intro_body);
+  const fallbackLetter = letters.find((letter) => letter.subject && letter.body);
+  const previewSubject = hasIntro
+    ? writer.intro_subject
+    : (fallbackLetter?.subject ?? null);
+  const previewBody = hasIntro
+    ? writer.intro_body
+    : (fallbackLetter?.body ?? null);
+  const unlockedLetter = letters.find(
+    (letter) =>
+      letter.send_date <= todayKolkata && Boolean(letter.subject && letter.body)
+  );
   const avatarFile = parseStoredAvatar(writer.avatar);
 
   return (
@@ -107,13 +118,15 @@ async function ResultContent({ params, searchParams }: ResultPageProps) {
 
       <EnvelopeReveal
         writerId={writer.id}
-        previewLetterId={previewLetter?.id ?? null}
-        previewReaction={parseReaction(previewLetter?.reaction)}
-        isPreviewUnlocked={Boolean(previewLetter)}
-        subject={previewLetter?.subject ?? null}
-        body={previewLetter?.body ?? null}
+        previewLetterId={unlockedLetter?.id ?? null}
+        previewReaction={parseReaction(unlockedLetter?.reaction)}
+        isPreviewUnlocked={Boolean(unlockedLetter)}
+        subject={previewSubject}
+        body={previewBody}
         sendDateLabel={
-          previewLetter ? formatShortStampDate(previewLetter.send_date) : null
+          !hasIntro && fallbackLetter
+            ? formatShortStampDate(fallbackLetter.send_date)
+            : null
         }
         aiError={Boolean(aiError)}
         avatarFile={avatarFile}

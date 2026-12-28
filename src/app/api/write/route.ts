@@ -1,6 +1,9 @@
 import { after, NextResponse } from "next/server";
 import { sendWelcomeEmail } from "@/lib/email";
-import { generateAllLetters, generatePreviewLetter } from "@/lib/gemini";
+import {
+  generateAllLetters,
+  generateIntroPreviewLetter,
+} from "@/lib/gemini";
 import { scheduleDatesThrough2027 } from "@/lib/schedule";
 import { getSupabaseServerClient } from "@/lib/supabase";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -152,27 +155,22 @@ export async function POST(request: Request) {
       );
     }
 
-    const firstLetter = insertedLetters[0];
-    const preview = await generatePreviewLetter({
-      name,
-      note,
-      sendDate: firstLetter.send_date,
-      letterNumber: 1,
-      totalLetters: insertedLetters.length,
-      previousLetters: [],
-    });
+    const intro = await generateIntroPreviewLetter({ name, note });
 
-    if (preview.ok) {
-      const { error: updateLetterError } = await supabase
-        .from("letters")
+    if (intro.ok) {
+      const { error: updateWriterError } = await supabase
+        .from("writers")
         .update({
-          subject: preview.subject,
-          body: preview.body,
+          intro_subject: intro.subject,
+          intro_body: intro.body,
         })
-        .eq("id", firstLetter.id);
+        .eq("id", writer.id);
 
-      if (updateLetterError) {
-        console.error("Supabase preview letter update error:", updateLetterError);
+      if (updateWriterError) {
+        console.error(
+          "Supabase intro preview update error:",
+          updateWriterError
+        );
       }
     }
 
@@ -180,9 +178,9 @@ export async function POST(request: Request) {
       to: email,
       name,
       note,
-      previewSubject: preview.ok ? preview.subject : null,
-      previewBody: preview.ok ? preview.body : null,
-      previewSendDate: firstLetter.send_date,
+      previewSubject: intro.ok ? intro.subject : null,
+      previewBody: intro.ok ? intro.body : null,
+      previewSendDate: insertedLetters[0].send_date,
       writerId: writer.id,
       avatarFile: avatar,
     });
@@ -194,42 +192,39 @@ export async function POST(request: Request) {
       );
     }
 
-    const remainingLetters = insertedLetters.slice(1);
-    if (remainingLetters.length > 0) {
-      after(async () => {
-        try {
-          const batch = await generateAllLetters({
-            name,
-            note,
-            sendDates: remainingLetters.map((l) => l.send_date),
-          });
-          if (!batch.ok) return;
+    after(async () => {
+      try {
+        const batch = await generateAllLetters({
+          name,
+          note,
+          sendDates: insertedLetters.map((l) => l.send_date),
+        });
+        if (!batch.ok) return;
 
-          const byDate = new Map(
-            batch.letters.map((item) => [item.sendDate, item])
-          );
-          const bgSupabase = getSupabaseServerClient();
+        const byDate = new Map(
+          batch.letters.map((item) => [item.sendDate, item])
+        );
+        const bgSupabase = getSupabaseServerClient();
 
-          for (const row of remainingLetters) {
-            const item = byDate.get(row.send_date);
-            if (!item) continue;
-            await bgSupabase
-              .from("letters")
-              .update({ subject: item.subject, body: item.body })
-              .eq("id", row.id)
-              .is("subject", null);
-          }
-        } catch (bgErr) {
-          console.error("Background letter batch generation error:", bgErr);
+        for (const row of insertedLetters) {
+          const item = byDate.get(row.send_date);
+          if (!item) continue;
+          await bgSupabase
+            .from("letters")
+            .update({ subject: item.subject, body: item.body })
+            .eq("id", row.id)
+            .is("subject", null);
         }
-      });
-    }
+      } catch (bgErr) {
+        console.error("Background letter batch generation error:", bgErr);
+      }
+    });
 
     return NextResponse.json(
       {
         status: "created",
         writerId: writer.id,
-        aiError: preview.ok ? null : preview.error,
+        aiError: intro.ok ? null : intro.error,
         welcomeEmailSent: welcomeResult.ok,
       },
       { status: 201 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { HandDrawnTitle } from "@/components/HandDrawnTitle";
@@ -15,12 +15,15 @@ type Step = "avatar" | "note";
 
 const MAX_NAME_LENGTH = 50;
 const MAX_NOTE_LENGTH = 1000;
+const TEXTAREA_BASE_HEIGHT_PX = 160; // 5 lines at 32px line-height
+const TEXTAREA_EXTRA_LINES_PX = 128; // 4 extra empty lines below text as user types
 
 const LINED_PAPER_BG =
   "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='32'%3E%3Cline x1='0' y1='31' x2='1' y2='31' stroke='%231E1B18' stroke-opacity='0.18' stroke-width='1'/%3E%3C/svg%3E\")";
 
 export function WriteForm() {
   const router = useRouter();
+  const noteTextareaRef = useRef<HTMLTextAreaElement | null>(null);
   const [step, setStep] = useState<Step>("avatar");
   const [selectedAvatar, setSelectedAvatar] = useState<AvatarFile | null>(null);
   const [name, setName] = useState("");
@@ -28,6 +31,18 @@ export function WriteForm() {
   const [frequency, setFrequency] = useState<Frequency>("monthly");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  function handleNoteChange(value: string) {
+    setNote(value);
+    const el = noteTextareaRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    const nextHeight = Math.max(
+      TEXTAREA_BASE_HEIGHT_PX,
+      el.scrollHeight + TEXTAREA_EXTRA_LINES_PX
+    );
+    el.style.height = `${nextHeight}px`;
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -190,7 +205,7 @@ export function WriteForm() {
   return (
     <section
       aria-labelledby="note-heading"
-      className="relative w-full max-w-2xl border-[3px] border-[#23395D] bg-[#FFFAF0] px-6 pb-9 pt-8 shadow-[6px_6px_0_#23395D] sm:px-10 sm:pb-10 sm:pt-10"
+      className="relative w-full max-w-2xl border-[3px] border-[#23395D] bg-[#FFFAF0] px-4 pb-9 pt-8 shadow-[6px_6px_0_#23395D] sm:px-10 sm:pb-10 sm:pt-10"
     >
       <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
@@ -258,16 +273,21 @@ export function WriteForm() {
             </span>
           </div>
           <textarea
+            ref={noteTextareaRef}
             id="note"
             name="note"
-            rows={7}
+            rows={5}
             maxLength={MAX_NOTE_LENGTH}
             value={note}
-            onChange={(e) => setNote(e.target.value)}
+            onChange={(e) => handleNoteChange(e.target.value)}
             placeholder="What is on your mind right now? What do you hope to remember in 2027?"
             required
-            style={{ backgroundImage: LINED_PAPER_BG }}
-            className="w-full resize-y rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3.5 py-1.5 font-sans text-base leading-8 text-[#1E1B18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E1B18]"
+            style={{
+              backgroundImage: LINED_PAPER_BG,
+              backgroundAttachment: "local",
+              minHeight: `${TEXTAREA_BASE_HEIGHT_PX}px`,
+            }}
+            className="w-full resize-none overflow-hidden rounded-lg border-2 border-[#1E1B18] bg-[#FFFDF8] px-3.5 py-1.5 font-sans text-base leading-8 text-[#1E1B18] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1E1B18]"
           />
         </div>
 

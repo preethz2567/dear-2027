@@ -1,12 +1,13 @@
 import crypto from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { parseStoredAvatar } from "@/lib/avatars";
-import { sendLetterEmail } from "@/lib/email";
+import { sendLetterEmail, sendPompomOccasionEmail } from "@/lib/email";
 import {
   buildBackupLetter,
   generateAllLetters,
   generateLetterForDelivery,
 } from "@/lib/gemini";
+import { getOccasionForDate } from "@/lib/occasions";
 import { getSupabaseServerClient } from "@/lib/supabase";
 
 export const maxDuration = 60;
@@ -273,6 +274,72 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    let occasionsSent = 0;
+    const occasion = getOccasionForDate(todayKolkata);
+
+    if (
+      occasion &&
+      attemptedCount < MAX_EMAILS_PER_RUN &&
+      Date.now() - startedAt < TIME_BUDGET_MS
+    ) {
+      const [{ data: activeWriters }, { data: alreadySent }] =
+        await Promise.all([
+          supabase
+            .from("writers")
+            .select("id, name, email, avatar")
+            .eq("confirmed", true)
+            .is("unsubscribed_at", null)
+            .limit(200),
+          supabase
+            .from("occasion_deliveries")
+            .select("writer_id")
+            .eq("occasion_key", occasion.key),
+        ]);
+
+      const sentWriterIds = new Set(
+        ((alreadySent ?? []) as Array<{ writer_id: string }>).map(
+          (row) => row.writer_id
+        )
+      );
+
+      for (const writer of (activeWriters ?? []) as Array<{
+        id: string;
+        name: string;
+        email: string;
+        avatar: unknown;
+      }>) {
+        if (attemptedCount >= MAX_EMAILS_PER_RUN) break;
+        if (Date.now() - startedAt >= TIME_BUDGET_MS) break;
+        if (sentWriterIds.has(writer.id)) continue;
+
+        attemptedCount += 1;
+        const result = await sendPompomOccasionEmail({
+          to: writer.email,
+          name: writer.name,
+          occasion,
+          writerId: writer.id,
+          avatarFile: parseStoredAvatar(writer.avatar),
+        });
+
+        if (result.ok) {
+          occasionsSent += 1;
+          await supabase.from("occasion_deliveries").insert({
+            writer_id: writer.id,
+            occasion_key: occasion.key,
+          });
+        } else {
+          console.error(
+            `Failed to send occasion ${occasion.key} to writer ${writer.id}:`,
+            result.error
+          );
+        }
+
+        if (attemptedCount < MAX_EMAILS_PER_RUN) {
+          await sleep(SEND_DELAY_MS);
+        }
+      }
+    }
+
     let backfilledWriters = 0;
     let backfilledLetters = 0;
 
@@ -383,7 +450,7 @@ export async function GET(request: NextRequest) {
     const remaining = remainingCount ?? 0;
 
     console.info(
-      `Cron send-letters (${todayKolkata}): sent=${sentCount}, failed=${failedCount}, remaining=${remaining}, backfilledWriters=${backfilledWriters}, backfilledLetters=${backfilledLetters}, elapsedMs=${Date.now() - startedAt}`
+      `Cron send-letters (${todayKolkata}): sent=${sentCount}, failed=${failedCount}, remaining=${remaining}, occasionsSent=${occasionsSent}, backfilledWriters=${backfilledWriters}, backfilledLetters=${backfilledLetters}, elapsedMs=${Date.now() - startedAt}`
     );
 
     return NextResponse.json(
@@ -392,6 +459,7 @@ export async function GET(request: NextRequest) {
         sent: sentCount,
         failed: failedCount,
         remaining,
+        occasionsSent,
         backfilledWriters,
         backfilledLetters,
       },

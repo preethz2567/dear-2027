@@ -3,8 +3,10 @@ import { CREATOR_MAILTO } from "@/lib/constants";
 import {
   formatEmailDate,
   renderLetterEmail,
+  renderPompomOccasionEmail,
   renderWelcomeEmail,
 } from "@/lib/email";
+import { getOccasionForDate } from "@/lib/occasions";
 
 describe("formatEmailDate and renderLetterEmail", () => {
   it("formats ISO dates as day Month year", () => {
@@ -15,7 +17,7 @@ describe("formatEmailDate and renderLetterEmail", () => {
   it("renders navy outline, ivory paper, gingham tape, avatar stamp, CTA button, and unsubscribe link", () => {
     const { html, text } = renderLetterEmail({
       subject: "Checking in",
-      body: "Dear Alex,\n\nHope February is treating you well.\n\nWith love, Alex",
+      body: "Dear Alex,\n\nHope February is treating you well.\n\nSecond paragraph hidden in email.\n\nWith love, Alex",
       sendDate: "2027-02-05",
       letterNumber: 2,
       totalLetters: 12,
@@ -40,7 +42,9 @@ describe("formatEmailDate and renderLetterEmail", () => {
     expect(html).toContain("Letter 2 of 12");
     expect(html).toContain(CREATOR_MAILTO);
     expect(html).toContain("Write to the creator");
-    expect(html).toContain("Open in Dear 2027");
+    expect(html).toContain("Open your letter");
+    expect(html).toContain("Hope February is treating you well...");
+    expect(html).not.toContain("Second paragraph hidden in email.");
     expect(html).toContain(
       "https://dearme.preethidurgaprasad.me/letter/letter-123"
     );
@@ -50,7 +54,7 @@ describe("formatEmailDate and renderLetterEmail", () => {
 
     expect(text).toContain("5 February 2027 | Letter 2 of 12");
     expect(text).toContain(
-      "Open in Dear 2027: https://dearme.preethidurgaprasad.me/letter/letter-123"
+      "Open your letter: https://dearme.preethidurgaprasad.me/letter/letter-123"
     );
     expect(text).toContain(
       "Unsubscribe or delete your data: https://dearme.preethidurgaprasad.me/unsubscribe?token=abc"
@@ -95,14 +99,36 @@ describe("formatEmailDate and renderLetterEmail", () => {
     expect(html).toContain("Pompom");
     expect(html).toContain("First check-in");
     expect(html).toContain("Nalla iru da.");
-    expect(html).toContain("Open your letters");
+    expect(html).toContain("Open your letter");
     expect(html).toContain(
       "https://dearme.preethidurgaprasad.me/write/result/writer-1"
     );
     expect(html).toContain(CREATOR_MAILTO);
     expect(text).toContain("Past you and future you just met");
     expect(text).toContain(
-      "Open your letters: https://dearme.preethidurgaprasad.me/write/result/writer-1"
+      "Open your letter: https://dearme.preethidurgaprasad.me/write/result/writer-1"
     );
+  });
+
+  it("renders Pompom general occasion emails for New Year and Diwali 2027", () => {
+    const newYear = getOccasionForDate("2027-01-01");
+    const diwali = getOccasionForDate("2027-10-29");
+    expect(newYear?.key).toBe("new-year-2027");
+    expect(diwali?.key).toBe("diwali-2027");
+    expect(getOccasionForDate("2027-03-14")).toBeNull();
+
+    const { html, text } = renderPompomOccasionEmail({
+      name: "Preethi",
+      occasion: newYear!,
+      scheduleUrl: "https://dearme.preethidurgaprasad.me/write/result/writer-1",
+      unsubscribeUrl: "https://dearme.preethidurgaprasad.me/unsubscribe?token=abc",
+      siteUrl: "https://dearme.preethidurgaprasad.me",
+      avatarFile: "img1.jpeg",
+    });
+
+    expect(html).toContain("Note from Pompom");
+    expect(html).toContain("Happy New Year 2027!");
+    expect(html).toContain("View your 2027 letters");
+    expect(text).toContain("Happy New Year, Preethi!");
   });
 });

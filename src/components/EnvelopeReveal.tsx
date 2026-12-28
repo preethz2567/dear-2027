@@ -165,11 +165,9 @@ export function EnvelopeReveal({
 
       {subject && body ? (
         <div className="max-w-prose">
-          {sendDateLabel && (
-            <p className="mb-1 text-xs font-extrabold tracking-wide text-[#E4483A]">
-              Preview for {sendDateLabel}
-            </p>
-          )}
+          <p className="mb-1 text-xs font-extrabold tracking-wide text-[#E4483A]">
+            {sendDateLabel ? `Preview for ${sendDateLabel}` : "Welcome kickoff preview"}
+          </p>
           <h2 className="mb-6 font-sans text-lg font-extrabold text-[#1E1B18] sm:text-xl">
             {subject}
           </h2>

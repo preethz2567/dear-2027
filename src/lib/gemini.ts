@@ -1,4 +1,5 @@
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
+import { MASCOT_NAME } from "./constants";
 import { buildSupportMessage, detectSeriousDistress } from "./distress";
 
 export const GEMINI_FLASH_MODEL = "gemini-3.8-flash";
@@ -585,6 +586,90 @@ export async function generateAllLetters(params: {
       console.error(
         `Gemini batch generation failed (${GEMINI_FALLBACK_MODEL}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
       );
+    }
+  }
+
+  return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+}
+
+export async function generateIntroPreviewLetter(params: {
+  name: string;
+  note: string;
+}): Promise<PreviewLetterResult> {
+  if (typeof window !== "undefined") {
+    throw new Error("Gemini client must not be used in the browser.");
+  }
+
+  if (detectSeriousDistress(params.note)) {
+    const support = buildSupportMessage(params.name);
+    return { ok: true, subject: support.subject, body: support.body };
+  }
+
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    console.error("Gemini intro preview failed: GEMINI_API_KEY is not set.");
+    return {
+      ok: false,
+      error: "Preview generation is currently unavailable (missing API key).",
+    };
+  }
+
+  const ai = new GoogleGenAI({
+    apiKey,
+    httpOptions: { timeout: REQUEST_TIMEOUT_MS },
+  });
+
+  const prompt = [
+    ...buildVoiceAndStyleRules(params.name),
+    "",
+    `Task: Write a warm, motivating kickoff introductory letter to ${params.name} right after they sealed their 2027 note: gear up, we are locking in for the year ahead together (with ${MASCOT_NAME} carrying their letters through 2027).`,
+    "Do NOT mention January or pretend 2027 has already started.",
+    "Safety check first: if the note shows serious distress, self-harm, or not wanting to live (in any language), set `distress` to true and leave the letter fields empty.",
+    "Use their note as background so it feels personal, without copying sentences verbatim. Proofread before returning.",
+    `Your note: ${params.note}`,
+  ].join("\n");
+
+  for (const model of [GEMINI_FLASH_MODEL, GEMINI_FALLBACK_MODEL]) {
+    const startMs = Date.now();
+    try {
+      let result = await requestSingleLetter(ai, model, prompt, params.name);
+      if (result.ok) {
+        const issue = findLetterQualityIssue(result.body);
+        if (issue) {
+          console.warn(
+            `Gemini intro preview (${model}) failed quality check ("${issue}"), retrying once.`
+          );
+          const retryPrompt = `${prompt}\n\n${buildRetryCorrectionNote(issue)}`;
+          const retryResult = await requestSingleLetter(
+            ai,
+            model,
+            retryPrompt,
+            params.name
+          );
+          if (retryResult.ok) {
+            result = retryResult;
+          }
+        }
+      }
+      const elapsedMs = Date.now() - startMs;
+      if (result.ok) {
+        console.info(`Gemini intro preview generated (${model}) in ${elapsedMs}ms`);
+        return result;
+      }
+      console.error(
+        `Gemini intro preview failed (${model}, ${elapsedMs}ms): empty or incomplete response.`
+      );
+      return result;
+    } catch (err) {
+      const elapsedMs = Date.now() - startMs;
+      const status = getErrorStatus(err);
+      const message = err instanceof Error ? err.message : "Unknown error";
+      console.error(
+        `Gemini intro preview failed (${model}, ${elapsedMs}ms${status ? `, status ${status}` : ""}): ${message}`
+      );
+      if (!isTimeoutOrTransientError(err)) {
+        return { ok: false, error: FALLBACK_ERROR_MESSAGE };
+      }
     }
   }
 

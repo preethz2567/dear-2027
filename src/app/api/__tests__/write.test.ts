@@ -2,24 +2,24 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
   mockGetUser,
-  mockGeneratePreviewLetter,
+  mockGenerateIntroPreviewLetter,
   mockSendWelcomeEmail,
   mockFrom,
   mockWriterSelectUser,
   mockWriterSelectEmail,
   mockWriterInsert,
+  mockWriterUpdate,
   mockLettersInsert,
-  mockLettersUpdate,
 } = vi.hoisted(() => ({
   mockGetUser: vi.fn(),
-  mockGeneratePreviewLetter: vi.fn(),
+  mockGenerateIntroPreviewLetter: vi.fn(),
   mockSendWelcomeEmail: vi.fn(),
   mockFrom: vi.fn(),
   mockWriterSelectUser: vi.fn(),
   mockWriterSelectEmail: vi.fn(),
   mockWriterInsert: vi.fn(),
+  mockWriterUpdate: vi.fn(),
   mockLettersInsert: vi.fn(),
-  mockLettersUpdate: vi.fn(),
 }));
 
 vi.mock("next/server", async (importOriginal) => {
@@ -45,7 +45,7 @@ vi.mock("@/lib/supabase", () => ({
 }));
 
 vi.mock("@/lib/gemini", () => ({
-  generatePreviewLetter: mockGeneratePreviewLetter,
+  generateIntroPreviewLetter: mockGenerateIntroPreviewLetter,
   generateAllLetters: vi.fn().mockResolvedValue({ ok: true, distress: false, letters: [] }),
 }));
 
@@ -76,6 +76,10 @@ describe("POST /api/write", () => {
               single: () => mockWriterInsert(row),
             }),
           }),
+          update: (values: Record<string, unknown>) => ({
+            eq: (col: string, val: string) =>
+              mockWriterUpdate(values, col, val),
+          }),
         };
       }
       if (table === "letters") {
@@ -84,10 +88,6 @@ describe("POST /api/write", () => {
             select: () => ({
               order: () => mockLettersInsert(rows),
             }),
-          }),
-          update: (values: Record<string, unknown>) => ({
-            eq: (col: string, val: string) =>
-              mockLettersUpdate(values, col, val),
           }),
         };
       }
@@ -155,7 +155,7 @@ describe("POST /api/write", () => {
       status: "existing",
       writerId: "writer-existing",
     });
-    expect(mockGeneratePreviewLetter).not.toHaveBeenCalled();
+    expect(mockGenerateIntroPreviewLetter).not.toHaveBeenCalled();
   });
 
   it("saves writer using verified session email, schedules letters, and stores Gemini preview", async () => {
@@ -173,12 +173,12 @@ describe("POST /api/write", () => {
       data: [{ id: "letter-1", send_date: "2027-01-25" }],
       error: null,
     });
-    mockGeneratePreviewLetter.mockResolvedValue({
+    mockGenerateIntroPreviewLetter.mockResolvedValue({
       ok: true,
-      subject: "A note for January",
-      body: "Dear Alex...",
+      subject: "Gearing up for 2027",
+      body: "Hey Alex...",
     });
-    mockLettersUpdate.mockResolvedValue({ error: null });
+    mockWriterUpdate.mockResolvedValue({ error: null });
 
     const req = new Request("http://localhost:3000/api/write", {
       method: "POST",
@@ -205,7 +205,7 @@ describe("POST /api/write", () => {
         to: "verified@example.com",
         name: "Alex",
         writerId: "writer-new",
-        previewSubject: "A note for January",
+        previewSubject: "Gearing up for 2027",
       })
     );
 
@@ -218,10 +218,10 @@ describe("POST /api/write", () => {
       avatar: { file: "img4.jpeg" },
       confirmed: true,
     });
-    expect(mockLettersUpdate).toHaveBeenCalledWith(
-      { subject: "A note for January", body: "Dear Alex..." },
+    expect(mockWriterUpdate).toHaveBeenCalledWith(
+      { intro_subject: "Gearing up for 2027", intro_body: "Hey Alex..." },
       "id",
-      "letter-1"
+      "writer-new"
     );
   });
 
@@ -240,7 +240,7 @@ describe("POST /api/write", () => {
       data: [{ id: "letter-1", send_date: "2027-01-25" }],
       error: null,
     });
-    mockGeneratePreviewLetter.mockResolvedValue({
+    mockGenerateIntroPreviewLetter.mockResolvedValue({
       ok: false,
       error: "AI unavailable",
     });
@@ -267,6 +267,6 @@ describe("POST /api/write", () => {
       aiError: "AI unavailable",
       welcomeEmailSent: false,
     });
-    expect(mockLettersUpdate).not.toHaveBeenCalled();
+    expect(mockWriterUpdate).not.toHaveBeenCalled();
   });
 });
